@@ -3,6 +3,7 @@
 //          [--artist <name>] [--title <name>] [--keep] [--scan-only]
 #include "../Source/engine/StemProject.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 

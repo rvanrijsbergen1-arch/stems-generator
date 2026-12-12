@@ -1,0 +1,26 @@
+STEMS GENERATOR - QUICK START
+=============================
+
+1. In FL Studio: File > Export > WAV file. Tick "Split mixer tracks" and press Start.
+   You get a folder with one WAV per mixer track (names like "My Tune_Kick.wav", "My Tune_Insert 12.wav").
+   Is there a Master WAV too? Keep it: it is used to prove the stems add up to your mix.
+2. Open Stems Generator and drop that folder in (or click and choose it).
+   Every track is put in a stem: first by its name, then by its sound.
+   - BUS: a group track. If all its tracks are the same kind (Kick + Kick Tail) the bus is used, so its
+     processing stays. If they are different kinds, the tracks are used one by one.
+   - SEND FX: reverb / delay returns. "Lead Reverb" goes with the leads; choose what happens to the others.
+   - MASTER, SILENT and SIDECHAIN tracks (ghost kicks) are left out for you.
+3. Check the rows with a yellow edge: guessed from the sound only. Press play to listen; change the stem in
+   the list. Your choices are remembered for the next project. Red = in no stem yet.
+4. On the right: a template (Full, Label delivery, DJ edit, Ghostproduction, Remix pack), tick stems off,
+   kick + bass in one stem, artist / title / BPM / key, 24-bit or 32-bit float.
+   "Save as my template" keeps your own set.
+5. MAKE STEMS. You get one zip next to your tracks:
+     Artist - Title - 01 KICK - 150 BPM - F#m.wav  ...  + info.txt
+   Every stem starts at 0:00 and has the same length. The sum check says whether the stems together are
+   your master. Drag the zip straight into a mail or WeTransfer.
+
+Your FL Studio project is never touched: the app only reads the exported WAVs.
+
+Learned names and your templates: Documents / EPH Samples / Stems Generator
+Help: www.ephoric.nl

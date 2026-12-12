@@ -693,6 +693,8 @@ MainComponent::MainComponent()
 MainComponent::~MainComponent()
 {
     cancel = true;
+    // a scan / export still running uses this object: let it stop first (it checks `cancel` all the time)
+    for (int i = 0; i < 600 && workRunning; ++i) juce::Thread::sleep (10);
     stopTimer();
     previewer.stop();
     storeSettings();
@@ -871,7 +873,7 @@ void MainComponent::load (const juce::Array<juce::File>& in, bool wait)
         workDone = true;
     };
     if (wait) { job(); afterScan(); }
-    else juce::Thread::launch (job);
+    else { workRunning = true; juce::Thread::launch ([this, job] { job(); workRunning = false; }); }
 }
 
 void MainComponent::afterScan()
@@ -1014,7 +1016,7 @@ void MainComponent::exportNow (bool wait)
             workDone = true;
         };
         if (wait) { job(); finishExport(); }
-        else juce::Thread::launch (job);
+        else { workRunning = true; juce::Thread::launch ([this, job] { job(); workRunning = false; }); }
     };
     if (! none.empty() && ! wait)
     {

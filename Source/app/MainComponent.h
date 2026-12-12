@@ -210,7 +210,7 @@ private:
 
     // background work
     std::atomic<float> progress { 0.0f };
-    std::atomic<bool> cancel { false }, workDone { false };
+    std::atomic<bool> cancel { false }, workDone { false }, workRunning { false };
     juce::CriticalSection workLock;
     juce::String workText;
     std::unique_ptr<sg::StemProject> scanned;

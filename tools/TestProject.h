@@ -6,6 +6,7 @@
 #pragma once
 #include "../Source/engine/Wav.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>

@@ -3,6 +3,7 @@
 #include "../Source/engine/StemProject.h"
 #include "../tools/TestProject.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <set>

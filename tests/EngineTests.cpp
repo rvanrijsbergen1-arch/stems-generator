@@ -142,6 +142,14 @@ static void testNames()
         CHECK (g.generic && g.guess.stem == Stem::Unassigned, std::string ("generic name: ") + n);
     }
     CHECK (normaliseName ("KickTail2_FX") == "kick tail 2 fx", "normalise");
+    // several kinds of sound in one name (one insert = one stem)
+    {
+        auto g = guessFromName ("Kick + Bass");
+        CHECK (g.guess.stem == Stem::Kick && g.alsoNamed.size() == 1 && g.alsoNamed[0] == Stem::Bass, "kick + bass on one insert");
+        CHECK (guessFromName ("Drums & Lead").alsoNamed.size() == 1, "drums & lead on one insert");
+        for (auto n : { "Lead Vocal", "Bassdrum", "Reverse Bass", "Piano Chords", "Sub Drop", "Kick Tail", "Hats Perc", "Screech Lead" })
+            CHECK (guessFromName (n).alsoNamed.empty(), std::string ("not mixed: ") + n);
+    }
 
     const auto cleaned = cleanTrackNames ({ "My Tune 150_Kick.wav", "My Tune 150_Insert 12.wav", "My Tune 150_Lead Reverb.wav" });
     CHECK (cleaned.size() == 3 && cleaned[0] == "Kick" && cleaned[1] == "Insert 12" && cleaned[2] == "Lead Reverb", "strip project prefix");
@@ -272,6 +280,55 @@ static void testProject (const fs::path& tmp)
         s.format = SampleFormat::Pcm24;
     }
 
+    // -6 dB headroom: the full mix peaks at -6 dBFS, the balance stays
+    {
+        auto peakOf = [] (const fs::path& f) { Audio a; std::string e; readWav (f, a, e); double pk = 0; for (size_t i = 0; i < a.frames(); ++i) pk = std::max ({ pk, (double) std::abs (a.left[i]), (double) std::abs (a.right[i]) }); return pk; };
+        Settings h = s;
+        h.format = SampleFormat::Float32;
+        h.headroom = Headroom::Both;
+        h.keepWavFolder = true;
+        h.outputFolder = tmp / "outh";
+        auto rh = p.exportStems (h);
+        CHECK (rh.ok && rh.mixPeakDb > -6.0f && rh.headroomGainDb < 0.0f, "headroom gain computed");
+        const auto hdir = rh.wavFolder / "-6 dB headroom";
+        Audio mix;
+        mix.sampleRate = 44100;
+        int files = 0;
+        double ratio = 0;
+        for (const auto& e : rh.stems)
+        {
+            const auto base = e.fileName.substr (0, e.fileName.size() - 4);
+            const auto hf = hdir / fs::u8path (base + " (-6dB).wav");
+            Audio a; std::string err;
+            if (! readWav (hf, a, err)) continue;
+            ++files;
+            if (mix.left.empty()) { mix.left.assign (a.frames(), 0); mix.right.assign (a.frames(), 0); }
+            for (size_t i = 0; i < a.frames(); ++i) { mix.left[i] += a.left[i]; mix.right[i] += a.right[i]; }
+            const double p0 = peakOf (rh.wavFolder / fs::u8path (e.fileName)), p1 = peakOf (hf);
+            if (p0 > 0) ratio = p1 / p0;
+        }
+        double pk = 0;
+        for (size_t i = 0; i < mix.frames(); ++i) pk = std::max ({ pk, (double) std::abs (mix.left[i]), (double) std::abs (mix.right[i]) });
+        CHECK (files == (int) rh.stems.size(), "a -6 dB file for every stem");
+        CHECK (std::abs (toDb (pk) + 6.0f) < 0.05f, "-6 dB version: mix peaks at -6 dBFS (" + std::to_string (toDb (pk)) + ")");
+        CHECK (std::abs (toDb (ratio) - rh.headroomGainDb) < 0.05f, "every stem gets the same gain");
+        CHECK (rh.info.find ("Headroom:") != std::string::npos, "headroom in info.txt");
+        std::vector<std::string> names;
+        bool crcOk = false;
+        readZipNames (rh.zipFile, names, crcOk);
+        int inSub = 0;
+        for (const auto& n : names) if (n.find ("/-6 dB headroom/") != std::string::npos) ++inSub;
+        CHECK (crcOk && inSub == (int) rh.stems.size(), "zip: -6 dB folder inside");
+        // -6 dB only
+        h.headroom = Headroom::Minus6;
+        h.keepWavFolder = false;
+        h.outputFolder = tmp / "outh2";
+        auto r6 = p.exportStems (h);
+        names.clear();
+        readZipNames (r6.zipFile, names, crcOk);
+        CHECK (r6.ok && names.size() == rh.stems.size() + 1 && names[0].find ("(-6dB)") != std::string::npos, "-6 dB only: just those files");
+    }
+
     // templates
     {
         Settings d = s;
@@ -383,6 +440,28 @@ static void testVariants (const fs::path& tmp)
         s.outputFolder = tmp / "outm";
         const auto r = p.exportStems (s);
         CHECK (r.ok && r.sum.verdict == SumCheck::Verdict::NoMaster, "no master: compared with all tracks: " + r.sum.text);
+    }
+    // part of the song routed straight to the master: not in any track
+    {
+        const auto dir = tmp / "direct";
+        testproject::makeTestProject (dir, false);
+        fs::remove (dir / "Night Rave 150BPM F#m_Bass.wav");
+        fs::remove (dir / "Night Rave 150BPM F#m_Chords.wav");
+        StemProject p;
+        p.scanFolder (dir);
+        bool warned = false;
+        for (const auto& w : p.scanWarnings()) warned = warned || w.find ("straight to the Master") != std::string::npos;
+        CHECK (p.masterCoverage() > 0 && p.masterCoverage() < 0.93 && warned, "audio straight to the master noticed");
+        Settings s;
+        s.outputFolder = tmp / "outd";
+        const auto r = p.exportStems (s);
+        CHECK (r.ok && r.sum.verdict == SumCheck::Verdict::Mismatch && r.sum.text.find ("straight to the Master") != std::string::npos, "sum check explains it");
+    }
+    // a clean project gives no such warning
+    {
+        StemProject p;
+        p.scanFolder (tmp / "processed");
+        CHECK (p.masterCoverage() > 0.95 && p.scanWarnings().empty(), "processed master: no false warning");
     }
     // empty folder
     {

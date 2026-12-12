@@ -46,6 +46,9 @@ struct Track
 };
 
 enum class SendsMode { PerStem, OwnStem, IntoFx };
+/** Headroom for sites / labels that want "-6 dB": one gain for every stem, so the full mix peaks at -6 dBFS
+    (never louder than produced; the balance between the stems stays exactly the same). */
+enum class Headroom { Off, Minus6, Both };
 
 struct OutputDef
 {
@@ -77,6 +80,7 @@ struct Settings
     std::string pattern = "{artist} - {title} - {nn} {stem} - {bpm} BPM - {key}";
     fs::path outputFolder;           // empty: next to the tracks
     bool keepWavFolder = false;      // keep the loose WAVs next to the zip
+    Headroom headroom = Headroom::Off;
 };
 
 struct PlannedStem
@@ -107,6 +111,8 @@ struct ExportResult
     std::vector<std::string> warnings;
     std::string info;                // the info.txt text
     double lengthSec = 0;
+    float mixPeakDb = -200;          // peak of all exported stems together
+    float headroomGainDb = 0;        // gain of the -6 dB version (0 when not made)
 };
 
 class StemProject
@@ -128,6 +134,9 @@ public:
     std::string suggestedTitle() const;
     const fs::path& sourceFolder() const { return folder; }
     const std::vector<std::string>& scanWarnings() const { return warnings; }
+    /** Share of the master that the exported tracks explain (1 = all of it; -1 = no master). Below ~0.93 part of
+        the song is routed straight to the Master in FL Studio and is in no track. */
+    double masterCoverage() const { return coverage; }
 
     void setStem (int track, Stem s);              // user choice; re-resolves
     void setInclude (int track, std::optional<bool> include);
@@ -158,5 +167,6 @@ private:
     std::string key, name;
     fs::path folder;
     std::vector<std::string> warnings;
+    double coverage = -1;
 };
 } // namespace sg

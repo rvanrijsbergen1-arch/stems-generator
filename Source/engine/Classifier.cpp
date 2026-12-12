@@ -110,6 +110,7 @@ const Keyword keywords[] = {
     { "rhodes", K::Stem, Stem::Piano, Role::Normal, false, 1.0f },  { "epiano", K::Stem, Stem::Piano, Role::Normal, false, 1.0f },
     { "grand", K::Stem, Stem::Piano, Role::Normal, true, 0.7f },
     // vocals
+    { "lead vocal", K::Stem, Stem::Vocals, Role::Normal, false, 1.3f }, { "lead vox", K::Stem, Stem::Vocals, Role::Normal, false, 1.3f },
     { "vocal", K::Stem, Stem::Vocals, Role::Normal, false, 1.1f },  { "vocals", K::Stem, Stem::Vocals, Role::Normal, false, 1.1f },
     { "vox", K::Stem, Stem::Vocals, Role::Normal, false, 1.1f },    { "voc", K::Stem, Stem::Vocals, Role::Normal, true, 1.0f },
     { "acapella", K::Stem, Stem::Vocals, Role::Normal, false, 1.1f }, { "acap", K::Stem, Stem::Vocals, Role::Normal, false, 1.0f },
@@ -256,14 +257,48 @@ NameInfo guessFromName (const std::string& name)
     float bestStem = 0, bestRole = 0;
     std::string stemWord;
     bool anyWord = false, genericWord = false;
+    struct Hit { std::string word; Stem stem; float weight; };
+    std::vector<Hit> stemHits;
     for (const auto& k : keywords)
     {
         if (! matches (k, words, joined)) continue;
         const float score = k.weight + 0.01f * (float) std::string (k.word).size();
         if (k.kind == K::Generic) { genericWord = true; continue; }
         anyWord = true;
+        if (k.kind == K::Stem) stemHits.push_back ({ k.word, k.stem, k.weight });
         if (k.kind == K::Stem && score > bestStem) { bestStem = score; info.guess.stem = k.stem; stemWord = k.word; }
         if (k.kind == K::Role && score > bestRole) { bestRole = score; info.role = k.role; }
+    }
+    // more than one kind of sound in one name ("Kick + Bass", "Drums & Lead"): words inside a longer match
+    // ("bass" in "bassdrum", "lead" in "lead vocal") and sounds of the same family do not count
+    {
+        auto family = [] (Stem st) {
+            switch (st)
+            {
+                case Stem::Perc: case Stem::Hats: case Stem::Claps: return 2;
+                case Stem::Leads: case Stem::Screeches: return 3;
+                case Stem::Chords: case Stem::Pads: case Stem::Piano: return 4;
+                case Stem::FX: case Stem::Atmos: return 5;
+                case Stem::Kick: return 0;
+                case Stem::Bass: return 1;
+                case Stem::Vocals: return 6;
+                case Stem::Returns: case Stem::Count: case Stem::Unassigned: return 7;
+            }
+            return 7;
+        };
+        std::vector<Stem> kinds;
+        for (const auto& h : stemHits)
+        {
+            if (h.weight < 0.75f) continue;   // weak words ("tail", "loop", "beat") never make a second sound
+            bool inside = false;
+            for (const auto& o : stemHits) inside = inside || (o.word != h.word && o.word.find (h.word) != std::string::npos);
+            if (inside) continue;
+            if (family (h.stem) == family (info.guess.stem)) continue;
+            bool seen = false;
+            for (auto k : kinds) seen = seen || family (k) == family (h.stem);
+            if (! seen) kinds.push_back (h.stem);
+        }
+        info.alsoNamed = kinds;
     }
     // "Mix" / "Main" alone is the master; inside other names ("Lead Mix") it is not
     if (info.role == Role::Normal && words.size() == 1 && (words[0] == "mix" || words[0] == "main" || words[0] == "out")) info.role = Role::Master;

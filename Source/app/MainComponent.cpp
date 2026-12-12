@@ -43,7 +43,7 @@ const char* roleTag (const sg::Track& t, bool isMaster)
         case sg::Role::Silent: return "SILENT";
         case sg::Role::Duplicate: return "2ND MIX";
         case sg::Role::Master: return "MASTER";
-        case sg::Role::Normal: return t.sameAs >= 0 && t.include ? "DOUBLE?" : "";
+        case sg::Role::Normal: return t.sameAs >= 0 && t.include ? "DOUBLE?" : ! t.nameInfo.alsoNamed.empty() && t.include ? "MIXED?" : "";
     }
     return "";
 }
@@ -219,9 +219,9 @@ void TrackRow::paint (juce::Graphics& g)
     if (tag.isNotEmpty())
     {
         auto pill = juce::Rectangle<float> (52.0f + (float) nameW + 4.0f, (float) getHeight() / 2 - 9.0f, 62.0f, 18.0f);
-        g.setColour ((tag == "MASTER" ? juce::Colours::white : tag == "BUS" ? accent2 : tag == "DOUBLE?" ? gold : textDim).withAlpha (0.18f));
+        g.setColour ((tag == "MASTER" ? juce::Colours::white : tag == "BUS" ? accent2 : (tag == "DOUBLE?" || tag == "MIXED?") ? gold : textDim).withAlpha (0.18f));
         g.fillRoundedRectangle (pill, 9.0f);
-        g.setColour (tag == "MASTER" ? juce::Colours::white : tag == "BUS" ? accent2.brighter (0.4f) : tag == "DOUBLE?" ? gold : textSoft);
+        g.setColour (tag == "MASTER" ? juce::Colours::white : tag == "BUS" ? accent2.brighter (0.4f) : (tag == "DOUBLE?" || tag == "MIXED?") ? gold : textSoft);
         g.setFont (font (9.0f, true).withExtraKerningFactor (0.08f));
         g.drawText (tag, pill, juce::Justification::centred);
     }
@@ -612,6 +612,13 @@ MainComponent::MainComponent()
     sendsBox.setSelectedId (1, juce::dontSendNotification);
     sendsBox.setTooltip ("A send called \"Lead Reverb\" goes with the leads; a plain \"Reverb\" return has no stem of its own to go with");
     sendsBox.onChange = [this] { outputs.refresh(); storeSettings(); resized(); };
+    headroomBox.addItem ("Level: as produced", 1);
+    headroomBox.addItem ("Level: -6 dB headroom", 2);
+    headroomBox.addItem ("Level: as produced + a -6 dB version", 3);
+    headroomBox.setSelectedId (1, juce::dontSendNotification);
+    headroomBox.setTooltip ("For sites and labels that ask for -6 dB headroom: every stem gets the same gain, so the full mix peaks at -6 dB. "
+                            "The balance between the stems stays exactly the same.");
+    headroomBox.onChange = [this] { storeSettings(); };
     kickBass.onClick = [this] { outputs.refresh(); updateFileNamePreview(); storeSettings(); resized(); };
     keepWavs.onClick = [this] { storeSettings(); };
     saveTemplateButton.getProperties().set ("ghost", true);
@@ -647,7 +654,7 @@ MainComponent::MainComponent()
     };
     makeButton.getProperties().set ("primary", true);
     makeButton.onClick = [this] { exportNow(); };
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &templateBox, &sendsBox, &kickBass, &keepWavs, &saveTemplateButton, &outputs,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &templateBox, &sendsBox, &headroomBox, &kickBass, &keepWavs, &saveTemplateButton, &outputs,
                                                                          &artist, &title, &bpm, &key, &fmt24, &fmt32, &folderButton, &makeButton })
         addChildComponent (c);
 
@@ -710,6 +717,7 @@ void MainComponent::restoreSettings()
     kickBass.setToggleState (p.getBoolValue ("kickBass", false), juce::dontSendNotification);
     keepWavs.setToggleState (p.getBoolValue ("keepWavs", false), juce::dontSendNotification);
     sendsBox.setSelectedId (juce::jlimit (1, 3, p.getIntValue ("sends", 1)), juce::dontSendNotification);
+    headroomBox.setSelectedId (juce::jlimit (1, 3, p.getIntValue ("headroom", 1)), juce::dontSendNotification);
     (p.getBoolValue ("float", false) ? fmt32 : fmt24).setToggleState (true, juce::dontSendNotification);
     const auto tname = p.getValue ("template");
     for (const auto& t : templates) if (str (t.name) == tname) tmpl = t;
@@ -724,6 +732,7 @@ void MainComponent::storeSettings()
     p.setValue ("kickBass", kickBass.getToggleState());
     p.setValue ("keepWavs", keepWavs.getToggleState());
     p.setValue ("sends", sendsBox.getSelectedId());
+    p.setValue ("headroom", headroomBox.getSelectedId());
     p.setValue ("float", fmt32.getToggleState());
     if (! tmplCustomised) p.setValue ("template", str (tmpl.name));
     p.setValue ("outputFolder", outputFolder.getFullPathName());
@@ -742,6 +751,7 @@ sg::Settings MainComponent::currentSettings() const
     s.bpm = bpm.getText().getDoubleValue();
     s.key = key.getText().trim().toStdString();
     s.keepWavFolder = keepWavs.getToggleState();
+    s.headroom = headroomBox.getSelectedId() == 2 ? sg::Headroom::Minus6 : headroomBox.getSelectedId() == 3 ? sg::Headroom::Both : sg::Headroom::Off;
     if (outputFolder.isDirectory()) s.outputFolder = toPath (outputFolder);
     return s;
 }
@@ -1083,7 +1093,7 @@ void MainComponent::setScreen (Screen s)
     cancelButton.setVisible (busyScreen);
     newButton.setVisible (review || done);
     list.setVisible (review);
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &templateBox, &sendsBox, &kickBass, &keepWavs, &saveTemplateButton, &outputs,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &templateBox, &sendsBox, &headroomBox, &kickBass, &keepWavs, &saveTemplateButton, &outputs,
                                                                          &artist, &title, &bpm, &key, &fmt24, &fmt32, &folderButton, &makeButton })
         c->setVisible (review);
     for (juce::Component* c : std::initializer_list<juce::Component*> { &zipChip, &showButton, &againButton, &report }) c->setVisible (done);
@@ -1093,6 +1103,14 @@ void MainComponent::setScreen (Screen s)
     if (review) { refreshTemplateBox(); outputs.refresh(); updateFileNamePreview(); }
     resized();
     repaint();
+}
+
+int MainComponent::warningBannerHeight() const
+{
+    if (current != Screen::Review || proj.scanWarnings().empty()) return 0;
+    int lines = 0;
+    for (const auto& w : proj.scanWarnings()) lines += 1 + (int) w.size() / 140;
+    return juce::jmin (120, 14 + lines * 16) + 8;
 }
 
 juce::Rectangle<int> MainComponent::dropZone() const { return { 380, 150, 820, 520 }; }
@@ -1107,18 +1125,18 @@ void MainComponent::resized()
 
     // review: list left, settings right
     const int rightX = 884, rightW = W - rightX - 22;
-    list.setBounds (16, 104, rightX - 16 - 22, H - 104 - 14);
+    const int listTop = 104 + warningBannerHeight();
+    list.setBounds (16, listTop, rightX - 16 - 22, H - listTop - 14);
     int y = 84;
-    templateBox.setBounds (rightX, y, rightW, 32);
+    templateBox.setBounds (rightX, y, rightW - 70, 32);
+    saveTemplateButton.setBounds (rightX + rightW - 64, y, 64, 32);
     y += 40;
     kickBass.setBounds (rightX, y, rightW, 24);
     y += 28;
     sendsBox.setBounds (rightX, y, rightW, 30);
     y += 40;
     outputs.setBounds (rightX, y, rightW, outputs.preferredHeight());
-    y += outputs.preferredHeight() + 4;
-    saveTemplateButton.setBounds (rightX, y, 170, 26);
-    y += 40;
+    y += outputs.preferredHeight() + 14;
     // names
     y = juce::jmax (y, 500);
     artist.setBounds (rightX, y + 18, rightW / 2 - 4, 32);
@@ -1127,8 +1145,9 @@ void MainComponent::resized()
     key.setBounds (rightX + 76, y + 56, 64, 32);
     fmt24.setBounds (rightX + 152, y + 56, (rightW - 152) / 2 - 2, 32);
     fmt32.setBounds (fmt24.getRight() + 4, y + 56, rightW - 152 - fmt24.getWidth() - 4, 32);
-    folderButton.setBounds (rightX + rightW - 76, y + 124, 76, 24);
-    keepWavs.setBounds (rightX, y + 150, rightW, 22);
+    folderButton.setBounds (rightX + rightW - 76, y + 122, 76, 24);
+    headroomBox.setBounds (rightX, y + 150, rightW, 28);
+    keepWavs.setBounds (rightX, y + 182, rightW, 22);
     makeButton.setBounds (rightX, H - 66, rightW, 50);
 
     // done
@@ -1274,6 +1293,19 @@ void MainComponent::paint (juce::Graphics& g)
         g.setColour (textDim);
         g.setFont (font (12.0f));
         g.drawText (summaryLine(), 300, 80, 562, 18, juce::Justification::centredRight, true);
+        if (const int bh = warningBannerHeight(); bh > 0)
+        {
+            auto b = juce::Rectangle<float> (18.0f, 104.0f, 846.0f, (float) bh - 8.0f);
+            g.setColour (gold.withAlpha (0.10f));
+            g.fillRoundedRectangle (b, 8.0f);
+            g.setColour (gold.withAlpha (0.55f));
+            g.drawRoundedRectangle (b.reduced (0.5f), 8.0f, 1.0f);
+            g.setColour (gold);
+            g.setFont (font (12.0f));
+            juce::String w;
+            for (const auto& x : proj.scanWarnings()) w << (w.isEmpty() ? "" : "\n") << str (x);
+            g.drawFittedText (w, b.reduced (12.0f, 6.0f).toNearestInt(), juce::Justification::centredLeft, 6, 0.9f);
+        }
 
         // right column
         const int rightX = 884, rightW = W - rightX - 22;
@@ -1282,7 +1314,7 @@ void MainComponent::paint (juce::Graphics& g)
         g.setColour (line);
         g.drawVerticalLine (rightX - 18, 56.0f, (float) H);
         caption (g, "2   YOUR STEMS", rightX, 66, lilac);
-        const int namesY = juce::jmax (saveTemplateButton.getBottom() + 14, 500);
+        const int namesY = juce::jmax (outputs.getBottom() + 14, 500);
         caption (g, "3   NAMES & FORMAT", rightX, namesY - 4, lilac);
         g.setColour (textDim);
         g.setFont (font (11.0f, true));
@@ -1293,7 +1325,7 @@ void MainComponent::paint (juce::Graphics& g)
         g.setColour (textDim);
         g.setFont (font (11.5f));
         const auto where = outputFolder.isDirectory() ? outputFolder.getFullPathName() : juce::String ("next to your tracks");
-        g.drawText ("Zip goes " + juce::String (outputFolder.isDirectory() ? "to " : "") + where, rightX, namesY + 124, rightW - 84, 24, juce::Justification::centredLeft, true);
+        g.drawText ("Zip goes " + juce::String (outputFolder.isDirectory() ? "to " : "") + where, rightX, namesY + 122, rightW - 84, 24, juce::Justification::centredLeft, true);
         return;
     }
 

@@ -195,6 +195,7 @@ private:
     void layoutDone();
     juce::String summaryLine() const;
     juce::Rectangle<int> dropZone() const;
+    int warningBannerHeight() const;
 
     HmbLookAndFeel lnf;
     AppStore store;
@@ -224,9 +225,9 @@ private:
     juce::TextButton cancelButton { "Cancel" };
     // review
     juce::ListBox list { "tracks", this };
-    juce::ComboBox templateBox, sendsBox;
+    juce::ComboBox templateBox, sendsBox, headroomBox;
     juce::ToggleButton kickBass { "Kick + bass in one stem" }, keepWavs { "Also keep the loose WAVs" };
-    juce::TextButton saveTemplateButton { "Save as my template" };
+    juce::TextButton saveTemplateButton { "Save" };
     OutputList outputs { *this };
     juce::TextEditor artist, title, bpm, key;
     juce::TextButton fmt24 { "24-bit" }, fmt32 { "32-bit float" };

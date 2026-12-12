@@ -65,6 +65,20 @@ int main (int argc, char** argv)
         mc.showHelp();
         shot (mc, sf ("4-help.png"));
     }
+    {
+        // part of the song straight to the master + a mixed insert; export with -6 dB headroom
+        const auto dir2 = tmp.getChildFile ("Messy export");
+        sg::testproject::makeTestProject (sg::fs::u8path (dir2.getFullPathName().toStdString()), false);
+        dir2.getChildFile ("Night Rave 150BPM F#m_Chords.wav").deleteFile();
+        dir2.getChildFile ("Night Rave 150BPM F#m_Kick Group.wav").moveFileTo (dir2.getChildFile ("Night Rave 150BPM F#m_Kick + Bass.wav"));
+        MainComponent mc;
+        mc.setSize (MainComponent::W, MainComponent::H);
+        mc.load ({ dir2 }, true);
+        CHECK (! mc.project().scanWarnings().empty(), "warnings shown");
+        shot (mc, sf ("5-warnings.png"));
+        auto s = mc.currentSettings();
+        CHECK (s.headroom == sg::Headroom::Off, "headroom off by default");
+    }
     tmp.deleteRecursively();
     std::printf ("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;

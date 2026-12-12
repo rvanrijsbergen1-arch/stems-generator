@@ -47,6 +47,7 @@ struct NameInfo
     Guess guess;
     Role role = Role::Normal;
     bool generic = false;       // "Insert 12", "Audio Track 3": the name says nothing
+    std::vector<Stem> alsoNamed; // other kinds of sound in the same name ("Kick + Bass"): they share one insert
 };
 
 /** Name rules. `name` is a track name without the project prefix (see cleanTrackNames). */

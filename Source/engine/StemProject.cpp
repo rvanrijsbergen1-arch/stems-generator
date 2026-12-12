@@ -231,7 +231,7 @@ bool StemProject::scanFiles (const std::vector<fs::path>& in, const LearnedNames
     list.clear();
     excerpts.clear();
     warnings.clear();
-    master = -1; rate = 0; frames = 0; bpm = 0; key.clear(); name.clear();
+    master = -1; rate = 0; frames = 0; bpm = 0; key.clear(); name.clear(); coverage = -1;
 
     std::vector<fs::path> files;
     for (const auto& f : in) if (lower (f.extension().u8string()) == ".wav") files.push_back (f);
@@ -288,6 +288,16 @@ bool StemProject::scanFiles (const std::vector<fs::path>& in, const LearnedNames
                                                                 || t.stem == Stem::Piano || t.stem == Stem::Bass || t.stem == Stem::Vocals))
                 mel.push_back (&t.features);
         key = estimateKey (mel);
+    }
+    {
+        std::string mixed;
+        int count = 0;
+        for (const auto& t : list)
+            if (t.error.empty() && t.role != Role::Silent && ! t.nameInfo.alsoNamed.empty())
+                mixed += (count++ ? ", " : "") + t.name;
+        if (count > 0)
+            warnings.push_back ((count == 1 ? "\"" + mixed + "\" seems to hold more than one kind of sound" : mixed + " seem to hold more than one kind of sound")
+                                + ": one mixer track can only become one stem. Give each sound its own mixer track in FL for separate stems.");
     }
     resolve();
     if (progress) progress (1.0f, "Done");
@@ -506,6 +516,20 @@ void StemProject::detectRelations (const Progress& progress)
         }
     }
 
+    // how much of the master the tracks explain: what is missing goes straight to the Master in FL
+    coverage = -1;
+    if (master >= 0 && master < n && active[(size_t) master])
+    {
+        coverage = std::clamp (fitOf (master).explained, 0.0, 1.0);
+        if (coverage < 0.93)
+        {
+            const int pct = (int) std::lround ((1.0 - coverage) * 100.0);
+            warnings.push_back ("About " + std::to_string (std::max (pct, 1)) + "% of your master is in none of the exported tracks: "
+                                "probably channels that go straight to the Master in FL Studio. Route them to a mixer track "
+                                "(Channel Rack: select them, click a free mixer track, Ctrl+Shift+L) and export again.");
+        }
+    }
+
     for (int j = 0; j < n; ++j)
     {
         if (progress) progress (0.95f + 0.05f * (float) j / (float) std::max (1, n), "Finding buses");
@@ -635,6 +659,13 @@ void StemProject::resolve()
         if (t.include && t.sameAs >= 0 && list[(size_t) t.sameAs].include)
             t.note = "Sounds the same as \"" + list[(size_t) t.sameAs].name + "\" - doubled on purpose? If not, switch one off";
         if (t.include && t.role == Role::Return && t.note.empty()) t.note = "Send effect (reverb / delay)";
+        if (t.include && t.note.empty() && ! t.nameInfo.alsoNamed.empty() && ! t.userChangedStem)
+        {
+            std::string other;
+            for (auto st : t.nameInfo.alsoNamed) other += (other.empty() ? "" : " / ") + std::string (stemShortName (st));
+            t.note = "Also " + other + " on this mixer track? They share one insert, so they stay in one stem. "
+                     "Give each its own mixer track in FL for separate stems";
+        }
         if (t.userInclude.has_value())
         {
             const bool was = t.include;
@@ -817,11 +848,43 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
     if (! fs::create_directories (r.wavFolder, ec)) { r.error = "Can't create the folder " + r.wavFolder.u8string(); return r; }
 
     std::vector<float> sumL (len, 0.0f), sumR (len, 0.0f), stL, stR;
-    const int steps = (int) plan.size() + 3;
+    const bool wantNormal = s.headroom != Headroom::Minus6, wantHeadroom = s.headroom != Headroom::Off;
+    const int steps = (int) plan.size() * (wantHeadroom ? 2 : 1) + 3;
     int step = 0;
     auto tick = [&] (const std::string& what) { return ! progress || progress ((float) step / (float) steps, what); };
 
+    // headroom: one gain for all stems so that the full mix peaks at -6 dBFS (only ever down)
+    float gain = 1.0f;
+    fs::path headroomFolder;
+    const std::string headroomName = "-6 dB headroom";
+    if (wantHeadroom)
+    {
+        std::vector<float> mixL (len, 0.0f), mixR (len, 0.0f);
+        for (const auto& p : plan)
+        {
+            if (! tick ("Measuring the peak of your mix")) { r.error = "Cancelled"; fs::remove_all (r.wavFolder, ec); return r; }
+            for (int ti : p.tracks)
+            {
+                Audio a;
+                std::string err;
+                if (! readWav (list[(size_t) ti].file, a, err)) continue;
+                for (size_t i = 0; i < std::min (len, a.frames()); ++i) { mixL[i] += a.left[i]; mixR[i] += a.right[i]; }
+            }
+            ++step;
+        }
+        double peak = 0;
+        for (size_t i = 0; i < len; ++i) peak = std::max ({ peak, (double) std::abs (mixL[i]), (double) std::abs (mixR[i]) });
+        r.mixPeakDb = toDb (peak);
+        const double target = std::pow (10.0, -6.0 / 20.0);
+        gain = peak > target ? (float) (target / peak) : 1.0f;
+        r.headroomGainDb = toDb (gain);
+        headroomFolder = wantNormal ? r.wavFolder / fs::u8path (headroomName) : r.wavFolder;
+        if (wantNormal) fs::create_directories (headroomFolder, ec);
+    }
+    std::vector<float> scaledL, scaledR;
+
     std::vector<fs::path> written;
+    std::vector<std::string> writtenNames;   // path inside the zip folder
     int number = 0;
     for (const auto& p : plan)
     {
@@ -854,12 +917,41 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
         es.mono = ll > 0 && side < 1e-6 * (ll + rr);
         ++number;
         es.fileName = fileName (s, number, p.name) + ".wav";
-        const auto path = r.wavFolder / fs::u8path (es.fileName);
-        WavWriter w;
-        if (! w.open (path, rate, s.format) || ! w.write (stL.data(), stR.data(), len) || ! w.close())
-        { r.error = "Writing " + es.fileName + " failed (disk full?)"; fs::remove_all (r.wavFolder, ec); return r; }
-        if (es.clipped) r.warnings.push_back (p.name + " peaks at +" + fmtDb (es.peakDb) + ": it clips in 24-bit. Choose 32-bit float to keep it clean.");
-        written.push_back (path);
+        if (wantNormal)
+        {
+            const auto path = r.wavFolder / fs::u8path (es.fileName);
+            WavWriter w;
+            if (! w.open (path, rate, s.format) || ! w.write (stL.data(), stR.data(), len) || ! w.close())
+            { r.error = "Writing " + es.fileName + " failed (disk full?)"; fs::remove_all (r.wavFolder, ec); return r; }
+            if (es.clipped) r.warnings.push_back (p.name + " peaks at +" + fmtDb (es.peakDb) + ": it clips in 24-bit. Choose 32-bit float to keep it clean.");
+            written.push_back (path);
+            writtenNames.push_back (es.fileName);
+        }
+        if (wantHeadroom)
+        {
+            const std::string hn = fileName (s, number, p.name) + " (-6dB).wav";
+            scaledL.resize (len); scaledR.resize (len);
+            double hp = 0;
+            for (size_t i = 0; i < len; ++i)
+            {
+                scaledL[i] = stL[i] * gain; scaledR[i] = stR[i] * gain;
+                hp = std::max ({ hp, (double) std::abs (scaledL[i]), (double) std::abs (scaledR[i]) });
+            }
+            const auto path = headroomFolder / fs::u8path (hn);
+            WavWriter w;
+            if (! w.open (path, rate, s.format) || ! w.write (scaledL.data(), scaledR.data(), len) || ! w.close())
+            { r.error = "Writing " + hn + " failed (disk full?)"; fs::remove_all (r.wavFolder, ec); return r; }
+            if (! wantNormal)
+            {
+                es.fileName = hn;
+                es.peakDb = toDb (hp);
+                es.clipped = s.format == SampleFormat::Pcm24 && hp > 1.0;
+                if (es.clipped) r.warnings.push_back (p.name + " still peaks at +" + fmtDb (es.peakDb) + " in the -6 dB version: choose 32-bit float.");
+            }
+            written.push_back (path);
+            writtenNames.push_back (wantNormal ? headroomName + "/" + hn : hn);
+            ++step;
+        }
         r.stems.push_back (es);
         ++step;
     }
@@ -870,7 +962,7 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
     {
         const auto& m = list[(size_t) master];
         const auto path = r.wavFolder / fs::u8path (fileName (s, 0, "MASTER") + ".wav");
-        if (fs::copy_file (m.file, path, fs::copy_options::overwrite_existing, ec)) written.push_back (path);
+        if (fs::copy_file (m.file, path, fs::copy_options::overwrite_existing, ec)) { written.push_back (path); writtenNames.push_back (path.filename().u8string()); }
         else r.warnings.push_back ("Could not copy the master file.");
     }
 
@@ -958,6 +1050,9 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
                 sc.text += ".";
             }
             if (disabled) sc.text += " Some stems are switched off in the template.";
+            if (haveRef && left.empty() && ! disabled)
+                sc.text += " Part of your master is in none of the exported tracks: channels that go straight to the Master in FL Studio? "
+                           "Route them to a mixer track and export again.";
             int doubles = 0;
             for (const auto& t : list) if (t.include && t.sameAs >= 0 && list[(size_t) t.sameAs].include) ++doubles;
             if (doubles > 0) sc.text += " Some tracks sound the same as another track: check for doubles.";
@@ -975,7 +1070,15 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
         if (! s.key.empty()) o << "Key:          " << s.key << "\n";
         o << "Length:       " << fmtTime (r.lengthSec) << "  (every stem starts at 0:00 and has the same length)\n";
         o << "Format:       WAV, " << (s.format == SampleFormat::Pcm24 ? "24-bit" : "32-bit float") << ", " << rate << " Hz, stereo\n";
-        o << "Template:     " << s.tmpl.name << (s.kickAndBassTogether ? " (kick and bass together)" : "") << "\n\n";
+        o << "Template:     " << s.tmpl.name << (s.kickAndBassTogether ? " (kick and bass together)" : "") << "\n";
+        if (wantHeadroom)
+        {
+            o << "Headroom:     " << (wantNormal ? "folder \"" + headroomName + "\": " : "") << "every stem " << fmtDb (r.headroomGainDb)
+              << ", so the full mix peaks at " << fmtDb (r.mixPeakDb + r.headroomGainDb) << " (it peaked at " << fmtDb (r.mixPeakDb) << ")";
+            if (r.headroomGainDb == 0.0f) o << " - already had 6 dB headroom, nothing changed";
+            o << "\n";
+        }
+        o << "\n";
         o << "STEMS\n";
         for (const auto& e : r.stems)
         {
@@ -999,8 +1102,8 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
     ZipWriter z;
     const std::string inZip = base + "/";
     bool ok = z.open (r.zipFile);
-    for (const auto& w : written)
-        ok = ok && z.addFile (w, inZip + w.filename().u8string());
+    for (size_t i = 0; i < written.size(); ++i)
+        ok = ok && z.addFile (written[i], inZip + writtenNames[i]);
     ok = ok && z.addText (r.info, inZip + "info.txt");
     ok = ok && z.close();
     if (! ok)

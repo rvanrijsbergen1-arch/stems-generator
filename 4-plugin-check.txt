@@ -1,0 +1,9 @@
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_app_check/sg_app_check/Night Rave export
+screenshot: /Users/runner/work/stems-generator/stems-generator/shots/1-empty.png
+screenshot: /Users/runner/work/stems-generator/stems-generator/shots/2-review.png
+screenshot: /Users/runner/work/stems-generator/stems-generator/shots/3-done.png
+screenshot: /Users/runner/work/stems-generator/stems-generator/shots/4-help.png
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_app_check/sg_app_check/Messy export
+screenshot: /Users/runner/work/stems-generator/stems-generator/shots/5-warnings.png
+screenshot: /Users/runner/work/stems-generator/stems-generator/shots/6-plugin.png
+18 checks, 0 failures

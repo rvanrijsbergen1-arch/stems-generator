@@ -1,0 +1,251 @@
+/Users/runner/work/stems-generator/stems-generator/Source/engine/StemProject.cpp:1260:42: warning: variable 'lr' set but not used [-Wunused-but-set-variable]
+ 1260 |         double peak = 0, ll = 0, rr = 0, lr = 0, side = 0;
+      |                                          ^
+1 warning generated.
+/Users/runner/work/stems-generator/stems-generator/Source/engine/StemProject.cpp:1260:42: warning: variable 'lr' set but not used [-Wunused-but-set-variable]
+ 1260 |         double peak = 0, ll = 0, rr = 0, lr = 0, side = 0;
+      |                                          ^
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/tests/EngineTests.cpp:4:
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: warning: '&&' within '||' [-Wlogical-op-parentheses]
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |             ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~ ~~
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: note: place parentheses around the '&&' expression to silence this warning
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |                            ^
+      |             (                                  )
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/tests/EngineTests.cpp:4:
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: warning: '&&' within '||' [-Wlogical-op-parentheses]
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |             ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~ ~~
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: note: place parentheses around the '&&' expression to silence this warning
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |                            ^
+      |             (                                  )
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:55:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.h:68:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_graphics/juce_graphics.h:67:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/juce_core.h:215:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_StandardHeader.h:108:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:292:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  292 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:89:2: note: expanded from here
+   89 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/tests/AppCheck.cpp:5:
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: warning: '&&' within '||' [-Wlogical-op-parentheses]
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |             ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~ ~~
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: note: place parentheses around the '&&' expression to silence this warning
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |                            ^
+      |             (                                  )
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:55:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.h:68:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_graphics/juce_graphics.h:67:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/juce_core.h:215:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_StandardHeader.h:108:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:292:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  292 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:218:2: note: expanded from here
+  218 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/tests/AppCheck.cpp:5:
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: warning: '&&' within '||' [-Wlogical-op-parentheses]
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |             ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~ ~~
+/Users/runner/work/stems-generator/stems-generator/tests/../tools/TestProject.h:176:28: note: place parentheses around the '&&' expression to silence this warning
+  176 |         if (b >= breakFrom && b < buildFrom + 2 || b >= dropFrom)
+      |                            ^
+      |             (                                  )
+1 warning generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:55:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.h:68:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_graphics/juce_graphics.h:67:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/juce_core.h:215:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_StandardHeader.h:108:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:292:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  292 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:89:2: note: expanded from here
+   89 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+1 warning generated.
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1263:20: warning: declaration shadows a variable in namespace 'HmbColours' [-Wshadow]
+ 1263 |         juce::Path border;
+      |                    ^
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1:
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.h:8:
+/Users/runner/work/stems-generator/stems-generator/Source/app/LookAndFeel.h:12:27: note: previous declaration is here
+   12 | inline const juce::Colour border     { 0xff2e2650 };
+      |                           ^
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:138: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:113: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                  ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:71: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                        ~~~~~~~~~~~~^~~~~~~
+6 warnings generated.
+libtool: warning: 'juce_audio_processors_headless_ara.o' has no symbols
+libtool: warning: 'juce_audio_processors_headless_lv2_libs.o' has no symbols
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:55:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.h:68:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_graphics/juce_graphics.h:67:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/juce_core.h:215:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_StandardHeader.h:108:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:292:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  292 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:218:2: note: expanded from here
+  218 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+1 warning generated.
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1263:20: warning: declaration shadows a variable in namespace 'HmbColours' [-Wshadow]
+ 1263 |         juce::Path border;
+      |                    ^
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1:
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.h:8:
+/Users/runner/work/stems-generator/stems-generator/Source/app/LookAndFeel.h:12:27: note: previous declaration is here
+   12 | inline const juce::Colour border     { 0xff2e2650 };
+      |                           ^
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:138: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:113: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                  ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:71: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                        ~~~~~~~~~~~~^~~~~~~
+6 warnings generated.
+libtool: warning: 'juce_audio_processors_headless_ara.o' has no symbols
+libtool: warning: 'juce_audio_processors_headless_lv2_libs.o' has no symbols
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:55:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.h:68:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_graphics/juce_graphics.h:67:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/juce_core.h:215:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_StandardHeader.h:108:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:292:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  292 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:89:2: note: expanded from here
+   89 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+1 warning generated.
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1263:20: warning: declaration shadows a variable in namespace 'HmbColours' [-Wshadow]
+ 1263 |         juce::Path border;
+      |                    ^
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1:
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.h:8:
+/Users/runner/work/stems-generator/stems-generator/Source/app/LookAndFeel.h:12:27: note: previous declaration is here
+   12 | inline const juce::Colour border     { 0xff2e2650 };
+      |                           ^
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:138: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:113: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                  ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:71: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                        ~~~~~~~~~~~~^~~~~~~
+6 warnings generated.
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:55:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.h:68:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_graphics/juce_graphics.h:67:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/juce_core.h:215:
+In file included from /Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_StandardHeader.h:108:
+/Users/runner/work/stems-generator/stems-generator/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:292:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  292 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:218:2: note: expanded from here
+  218 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+1 warning generated.
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1263:20: warning: declaration shadows a variable in namespace 'HmbColours' [-Wshadow]
+ 1263 |         juce::Path border;
+      |                    ^
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1:
+In file included from /Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.h:8:
+/Users/runner/work/stems-generator/stems-generator/Source/app/LookAndFeel.h:12:27: note: previous declaration is here
+   12 | inline const juce::Colour border     { 0xff2e2650 };
+      |                           ^
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:138: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                                       ~~~~~~~~~~~~~~~~^~~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:113: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                                                  ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1395:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1395 |         g.drawText (juce::String ((int) result.stems.size()) + " stems ready", card.getX() + 94.0f, card.getY() + 22.0f, card.getWidth() - 110.0f, 30.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:92: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                                             ~~~~~~~~~~~~^~~~~~~
+/Users/runner/work/stems-generator/stems-generator/Source/app/MainComponent.cpp:1398:71: warning: implicit conversion turns floating-point number into integer: 'float' to 'int' [-Wfloat-conversion]
+ 1398 |         g.drawText (good ? "SUM CHECK OK" : "CHECK THIS", card.getX() + 94.0f, card.getY() + 52.0f, 300.0f, 18.0f, juce::Justification::centredLeft);
+      |           ~~~~~~~~                                        ~~~~~~~~~~~~^~~~~~~
+6 warnings generated.
+note: Run script build phase 'Generate CMakeFiles/ZERO_CHECK' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ZERO_CHECK' from project 'StemsGenerator')
+note: Run script build phase 'Building VST3 manifest helper for StemsGeneratorPlugin' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'StemsGeneratorPlugin_vst3_helper' from project 'StemsGenerator')
+note: Run script build phase 'CMake PostBuild Rules' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'StemsGeneratorPlugin_VST3' from project 'StemsGenerator')
+note: Run script build phase 'CMake PostBuild Rules' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'StemsGenerator' from project 'StemsGenerator')
+note: Run script build phase 'CMake PostBuild Rules' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'StemsGeneratorPlugin_AU' from project 'StemsGenerator')

@@ -1,0 +1,7 @@
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_tests/clean
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_tests/processed
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_tests/noname
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_tests/nomaster
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_tests/latency
+19 tracks written to /var/folders/jn/h2s6tv791h76hrvb66f711gm0000gn/T/sg_tests/direct
+236 checks, 0 failures

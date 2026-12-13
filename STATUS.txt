@@ -1,0 +1,6 @@
+commit=eb7575efe7ccf70d5abb228dd615093856e939e7
+ref=refs/heads/main
+run=5
+engine_tests=success
+windows=success macos=success
+url=https://github.com/rvanrijsbergen1-arch/stems-generator/actions/runs/49150248508

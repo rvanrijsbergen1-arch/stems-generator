@@ -1,0 +1,9 @@
+19 tracks written to C:\Users\RUNNER~1\AppData\Local\Temp\sg_app_check\Night Rave export
+screenshot: D:\a\stems-generator\stems-generator\shots\1-empty.png
+screenshot: D:\a\stems-generator\stems-generator\shots\2-review.png
+screenshot: D:\a\stems-generator\stems-generator\shots\3-done.png
+screenshot: D:\a\stems-generator\stems-generator\shots\4-help.png
+19 tracks written to C:\Users\RUNNER~1\AppData\Local\Temp\sg_app_check\Messy export
+screenshot: D:\a\stems-generator\stems-generator\shots\5-warnings.png
+screenshot: D:\a\stems-generator\stems-generator\shots\6-plugin.png
+18 checks, 0 failures

@@ -1,0 +1,12 @@
+job status: success
+build/StemsGenerator_artefacts/Release:
+total 7596
+drwxr-xr-x 1 runneradmin 197121       0 Dec 13 19:02 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec 13 19:01 ..
+-rwxr-xr-x 1 runneradmin 197121 7775232 Dec 13 19:03 Stems Generator.exe
+
+dist:
+total 5396
+drwxr-xr-x 1 runneradmin 197121       0 Dec 13 19:11 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec 13 19:11 ..
+-rwxr-xr-x 1 runneradmin 197121 5519811 Dec 13 19:11 StemsGenerator-1.0.0-dev.5-Windows-Setup.exe

@@ -1,0 +1,229 @@
+MSBuild version 18.12.3-1.26559.12+8df097b6f for .NET Framework
+
+  Checking File Globs
+  1>Checking Build System
+  Generating StemsGenerator_artefacts/JuceLibraryCode/StemsGenerator_resources.rc
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  StemsGenerator_rc_lib.vcxproj -> D:\a\stems-generator\stems-generator\build\StemsGenerator_rc_lib.dir\Release\StemsGenerator_rc_lib.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  Wav.cpp
+  Analysis.cpp
+  Classifier.cpp
+  Zip.cpp
+  StemProject.cpp
+D:\a\stems-generator\stems-generator\Source\engine\StemProject.cpp(755,22): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [D:\a\stems-generator\stems-generator\build\sg_engine.vcxproj]
+D:\a\stems-generator\stems-generator\Source\engine\StemProject.cpp(758,18): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [D:\a\stems-generator\stems-generator\build\sg_engine.vcxproj]
+  Generating Code...
+  sg_engine.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_engine.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  Main.cpp
+  Licensing.cpp
+  MainComponent.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1263,20): warning C4459: declaration of 'border' hides global declaration [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+      D:\a\stems-generator\stems-generator\Source\app\LookAndFeel.h(12,27):
+      see declaration of 'HmbColours::border'
+  
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,148): warning C4244: 'argument': conversion from 'float' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,109): warning C4244: 'argument': conversion from 'float' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,101): warning C4244: 'argument': conversion from 'float' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+D:\a\stems-generator\stems-generator\build\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp(61): warning : This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [D:\a\stems-generator\stems-generator\build\StemsGenerator.vcxproj]
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_utils.cpp
+  juce_audio_processors.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  juce_audio_formats.cpp
+  juce_audio_devices.cpp
+  juce_cryptography.cpp
+  juce_graphics_Sheenbidi.c
+  Generating code
+  Finished generating code
+  StemsGenerator.vcxproj -> D:\a\stems-generator\stems-generator\build\StemsGenerator_artefacts\Release\Stems Generator.exe
+MSBuild version 18.12.3-1.26559.12+8df097b6f for .NET Framework
+
+  Checking File Globs
+  Generating StemsGeneratorPlugin_artefacts/JuceLibraryCode/StemsGeneratorPlugin_resources.rc
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  StemsGeneratorPlugin_rc_lib.vcxproj -> D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin_rc_lib.dir\Release\StemsGeneratorPlugin_rc_lib.lib
+  Building VST3 manifest helper for StemsGeneratorPlugin
+  -- The CXX compiler identification is MSVC 19.52.37029.0
+  -- Detecting CXX compiler ABI info
+  -- Detecting CXX compiler ABI info - done
+  -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+  -- Detecting CXX compile features
+  -- Detecting CXX compile features - done
+  -- Configuring done (1.8s)
+  -- Generating done (0.0s)
+  -- Build files have been written to: D:/a/stems-generator/stems-generator/build/vst3_helpers/StemsGeneratorPlugin
+  MSBuild version 18.12.3-1.26559.12+8df097b6f for .NET Framework
+  
+    1>Checking Build System
+    Building Custom Rule D:/a/stems-generator/stems-generator/build/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
+    juce_VST3ManifestHelper.cpp
+    vst3_helper.vcxproj -> D:\a\stems-generator\stems-generator\build\vst3_helpers\StemsGeneratorPlugin\vst3_helper.exe
+    Building Custom Rule D:/a/stems-generator/stems-generator/build/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  sg_engine.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_engine.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  PluginProcessor.cpp
+  Licensing.cpp
+  MainComponent.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1263,20): warning C4459: declaration of 'border' hides global declaration [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+      D:\a\stems-generator\stems-generator\Source\app\LookAndFeel.h(12,27):
+      see declaration of 'HmbColours::border'
+  
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,148): warning C4244: 'argument': conversion from 'float' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,138): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,113): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1395,92): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,109): warning C4244: 'argument': conversion from 'float' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,101): warning C4244: 'argument': conversion from 'float' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,92): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244: 'argument': conversion from 'ValueType' to 'int', possible loss of data [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:         with [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:         [ [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:             ValueType=float [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+D:\a\stems-generator\stems-generator\Source\app\MainComponent.cpp(1398,71): warning C4244:         ] [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+D:\a\stems-generator\stems-generator\build\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp(61): warning : This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin.vcxproj]
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  juce_audio_utils.cpp
+  juce_audio_formats.cpp
+  juce_audio_devices.cpp
+  juce_cryptography.cpp
+  juce_graphics_Sheenbidi.c
+  StemsGeneratorPlugin.vcxproj -> D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin_artefacts\Release\Stems Generator_SharedCode.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  juce_audio_plugin_client_AAX.cpp
+  juce_audio_plugin_client_AAX_utils.cpp
+  juce_audio_plugin_client_ARA.cpp
+  juce_audio_plugin_client_LV2.cpp
+  juce_audio_plugin_client_Standalone.cpp
+  juce_audio_plugin_client_Unity.cpp
+  juce_audio_plugin_client_VST2.cpp
+  juce_audio_plugin_client_VST3.cpp
+     Creating library D:/a/stems-generator/stems-generator/build/StemsGeneratorPlugin_artefacts/Release/VST3/Stems Generator.lib and object D:/a/stems-generator/stems-generator/build/StemsGeneratorPlugin_artefacts/Release/VST3/Stems Generator.exp
+  Generating code
+  Finished generating code
+  StemsGeneratorPlugin_VST3.vcxproj -> D:\a\stems-generator\stems-generator\build\StemsGeneratorPlugin_artefacts\Release\VST3\Stems Generator.vst3\Contents\x86_64-win\Stems Generator.vst3
+  removing moduleinfo.json
+  creating D:/a/stems-generator/stems-generator/build/StemsGeneratorPlugin_artefacts/Release/VST3/Stems Generator.vst3/Contents/Resources/moduleinfo.json
+MSBuild version 18.12.3-1.26559.12+8df097b6f for .NET Framework
+
+  Checking File Globs
+  sg_engine.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_engine.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  EngineTests.cpp
+  sg_tests.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_tests.exe
+MSBuild version 18.12.3-1.26559.12+8df097b6f for .NET Framework
+
+  Checking File Globs
+  sg_engine.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_engine.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  sg_cli.cpp
+  sg_cli.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_cli.exe
+MSBuild version 18.12.3-1.26559.12+8df097b6f for .NET Framework
+
+  Checking File Globs
+  Generating sg_app_check_artefacts/JuceLibraryCode/sg_app_check_resources.rc
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  sg_app_check_rc_lib.vcxproj -> D:\a\stems-generator\stems-generator\build\sg_app_check_rc_lib.dir\Release\sg_app_check_rc_lib.lib
+  sg_engine.vcxproj -> D:\a\stems-generator\stems-generator\build\Release\sg_engine.lib
+  Building Custom Rule D:/a/stems-generator/stems-generator/CMakeLists.txt
+  AppCheck.cpp
+  PluginProcessor.cpp
+  Licensing.cpp
+  MainComponent.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+D:\a\stems-generator\stems-generator\build\_deps\juce-src\modules\juce_gui_basics\juce_gui_basics.cpp(61): warning : This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [D:\a\stems-generator\stems-generator\build\sg_app_check.vcxproj]
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_utils.cpp
+  juce_audio_processors.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  juce_audio_formats.cpp
+  juce_audio_devices.cpp
+  juce_cryptography.cpp
+  juce_graphics_Sheenbidi.c
+  sg_app_check.vcxproj -> D:\a\stems-generator\stems-generator\build\sg_app_check_artefacts\Release\sg_app_check.exe

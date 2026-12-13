@@ -73,13 +73,43 @@ if(SG_BUILD_APP)
         PRIVATE sg_engine ${SG_JUCE_LIBS}
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
+    # the same window as a VST3 / AU (on the master): drop the export folder in without leaving the DAW
+    if(APPLE)
+        set(SG_PLUGIN_FORMATS VST3 AU)
+    else()
+        set(SG_PLUGIN_FORMATS VST3)
+    endif()
+    juce_add_plugin(StemsGeneratorPlugin
+        COMPANY_NAME "Ephoric"
+        COMPANY_WEBSITE "https://www.ephoric.nl"
+        BUNDLE_ID "com.ephoric.stemsgenerator.plugin"
+        PLUGIN_MANUFACTURER_CODE Ephr
+        PLUGIN_CODE Sgen
+        FORMATS ${SG_PLUGIN_FORMATS}
+        PRODUCT_NAME "Stems Generator"
+        PLUGIN_NAME "Stems Generator"
+        DESCRIPTION "Turns your exported mixer tracks into clean, named stems in one zip"
+        IS_SYNTH FALSE
+        NEEDS_MIDI_INPUT FALSE
+        NEEDS_MIDI_OUTPUT FALSE
+        IS_MIDI_EFFECT FALSE
+        EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+        VST3_CATEGORIES Fx Tools
+        AU_MAIN_TYPE kAudioUnitType_Effect
+        COPY_PLUGIN_AFTER_BUILD FALSE)
+    target_sources(StemsGeneratorPlugin PRIVATE Source/plugin/PluginProcessor.cpp ${SG_APP_SRC})
+    target_compile_definitions(StemsGeneratorPlugin PUBLIC ${SG_JUCE_DEFS} JUCE_VST3_CAN_REPLACE_VST2=0)
+    target_link_libraries(StemsGeneratorPlugin
+        PRIVATE sg_engine ${SG_JUCE_LIBS} juce::juce_audio_processors
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+
     # headless check of the real window: scan, review, export, screenshots
     option(SG_BUILD_APP_CHECK "Build the headless app check" OFF)
     if(SG_BUILD_APP_CHECK)
         juce_add_console_app(sg_app_check PRODUCT_NAME "sg_app_check")
-        target_sources(sg_app_check PRIVATE tests/AppCheck.cpp ${SG_APP_SRC})
+        target_sources(sg_app_check PRIVATE tests/AppCheck.cpp Source/plugin/PluginProcessor.cpp ${SG_APP_SRC})
         target_compile_definitions(sg_app_check PRIVATE ${SG_JUCE_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1)
-        target_link_libraries(sg_app_check PRIVATE sg_engine ${SG_JUCE_LIBS} juce::juce_recommended_config_flags)
+        target_link_libraries(sg_app_check PRIVATE sg_engine ${SG_JUCE_LIBS} juce::juce_audio_processors juce::juce_recommended_config_flags)
         if(UNIX AND NOT APPLE)
             target_compile_definitions(sg_app_check PRIVATE JUCE_ALSA=0 JUCE_JACK=0 JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0
                 JUCE_USE_XCURSOR=0 JUCE_USE_FREETYPE_AMALGAMATED=0)

@@ -29,25 +29,34 @@ struct AppStore
     bool saveTemplate (const sg::Template& t);
 };
 
-/** Plays one exported track (from its loudest part) to check what it is. */
+/** Plays one exported track (from its loudest part) to check what it is.
+    App: through its own audio device. Plugin (ownDevice = false): mixed into the plugin's output by render(). */
 class Previewer : private juce::ChangeListener
 {
 public:
-    Previewer();
+    explicit Previewer (bool ownDevice = true);
     ~Previewer() override;
     bool play (const juce::File& file, double startSec);
     void stop();
     int playingTrack = -1;
     std::function<void()> onStop;
 
+    // plugin mode (audio thread)
+    void prepare (double sampleRate, int maxBlock);
+    void release();
+    void render (juce::AudioBuffer<float>& out);
+
 private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     bool ensureDevice();
+    const bool own;
     juce::AudioDeviceManager devices;
     juce::AudioFormatManager formats;
     juce::AudioSourcePlayer player;
     juce::AudioTransportSource transport;
     std::unique_ptr<juce::AudioFormatReaderSource> source;
+    juce::AudioBuffer<float> scratch;
+    std::atomic<bool> prepared { false };
     bool deviceReady = false, deviceTried = false;
 };
 
@@ -140,7 +149,8 @@ class MainComponent : public juce::Component,
 {
 public:
     static constexpr int W = 1240, H = 780;
-    MainComponent();
+    /** external: the plugin's previewer (plays through the DAW); nullptr = the app's own audio device. */
+    explicit MainComponent (Previewer* external = nullptr);
     ~MainComponent() override;
 
     enum class Screen { Empty, Scanning, Review, Exporting, Done };
@@ -199,7 +209,8 @@ private:
 
     HmbLookAndFeel lnf;
     AppStore store;
-    Previewer previewer;
+    std::unique_ptr<Previewer> ownPreviewer;
+    Previewer& previewer;
     sg::StemProject proj;
     sg::Template tmpl;                     // the chosen template, with the user's stem on/off ticks
     bool tmplCustomised = false;

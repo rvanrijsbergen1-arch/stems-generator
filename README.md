@@ -16,7 +16,7 @@ Turns a messy FL Studio "Split mixer tracks" export into clean, named stems in o
   master (perfect / master has its own processing / what is missing or doubled), info.txt, one zip.
 - Licensing: 3-day trial, serial SGEN-..., product 7 on www.ephoric.nl (same server as the other plugins).
 
-Code: `Source/engine` (pure C++17: WAV, analysis, classifier, project, zip), `Source/app` (JUCE standalone),
+Code: `Source/engine` (pure C++17: WAV, analysis, classifier, project, zip), `Source/app` (JUCE standalone), `Source/plugin` (the same window as VST3/AU, pass-through, preview through the plugin output),
 `tools` (sg_cli, test project generator). Tests: `sg_tests` (engine), `sg_app_check` (real window, screenshots).
 
     cmake -S . -B build -DSG_BUILD_APP=OFF && cmake --build build && ./build/sg_tests

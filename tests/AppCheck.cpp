@@ -1,6 +1,7 @@
 // Headless check of the real window: empty screen, scan of a synthetic FL Studio export, review, a stem change
 // (learned), template switches, export, done screen. Screenshots with --shots <folder>.
 #include "../Source/app/MainComponent.h"
+#include "../Source/plugin/PluginProcessor.h"
 #include "../tools/TestProject.h"
 
 #include <cstdio>
@@ -78,6 +79,44 @@ int main (int argc, char** argv)
         shot (mc, sf ("5-warnings.png"));
         auto s = mc.currentSettings();
         CHECK (s.headroom == sg::Headroom::Off, "headroom off by default");
+    }
+    {
+        // the plugin: audio passes through untouched, the window keeps its tracks when the editor closes and reopens
+        StemsGeneratorProcessor proc;
+        proc.setPlayConfigDetails (2, 2, 48000.0, 512);
+        proc.prepareToPlay (48000.0, 512);
+        juce::AudioBuffer<float> buf (2, 512);
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) buf.setSample (c, i, std::sin ((float) i * 0.05f + (float) c));
+        juce::AudioBuffer<float> orig (buf);
+        juce::MidiBuffer midi;
+        proc.processBlock (buf, midi);
+        float diff = 0;
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) diff = juce::jmax (diff, std::abs (buf.getSample (c, i) - orig.getSample (c, i)));
+        CHECK (diff == 0.0f, "plugin passes audio through untouched");
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+            CHECK (ed != nullptr && ed->getWidth() == MainComponent::W, "plugin editor opens");
+            proc.mainComponent().load ({ dir }, true);
+            CHECK (proc.mainComponent().screen() == MainComponent::Screen::Review, "plugin: tracks loaded");
+            shot (*ed, sf ("6-plugin.png"));
+        }
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+            CHECK (proc.mainComponent().project().tracks().size() == 19, "plugin: tracks still there after reopening");
+        }
+        // listening plays through the plugin output
+        proc.mainComponent().togglePlay (0);
+        CHECK (proc.mainComponent().playingTrack() == 0, "plugin: preview started");
+        float energy = 0;
+        for (int k = 0; k < 40; ++k)
+        {
+            buf.clear();
+            proc.processBlock (buf, midi);
+            energy += buf.getMagnitude (0, 512);
+        }
+        CHECK (energy > 0.0f, "plugin: preview audible in the output");
+        proc.mainComponent().togglePlay (0);
+        proc.releaseResources();
     }
     tmp.deleteRecursively();
     std::printf ("%d checks, %d failures\n", checks, failures);

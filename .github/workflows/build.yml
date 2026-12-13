@@ -55,7 +55,7 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          cmake --build build --config Release --parallel --target StemsGenerator sg_tests sg_cli sg_app_check -- /v:minimal 2>&1 | Tee-Object -FilePath logs/2-build.txt
+          cmake --build build --config Release --parallel --target StemsGenerator StemsGeneratorPlugin_VST3 sg_tests sg_cli sg_app_check -- /v:minimal 2>&1 | Tee-Object -FilePath logs/2-build.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Engine tests
@@ -169,7 +169,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build --config Release --parallel 4 --target StemsGenerator sg_tests sg_app_check -- -quiet 2>&1 | tee logs/2-build.txt
+          cmake --build build --config Release --parallel 4 --target StemsGenerator StemsGeneratorPlugin_VST3 StemsGeneratorPlugin_AU sg_tests sg_app_check -- -quiet 2>&1 | tee logs/2-build.txt
 
       - name: Engine tests
         run: |
@@ -186,10 +186,15 @@ jobs:
           set -e
           V="${{ steps.version.outputs.version }}"
           ROOT=pkgroot
-          mkdir -p "$ROOT/Applications"
+          P=build/StemsGeneratorPlugin_artefacts/Release
+          mkdir -p "$ROOT/Applications" "$ROOT/Library/Audio/Plug-Ins/VST3" "$ROOT/Library/Audio/Plug-Ins/Components"
           cp -R build/StemsGenerator_artefacts/Release/*.app "$ROOT/Applications/"
+          cp -R "$P/VST3/"*.vst3 "$ROOT/Library/Audio/Plug-Ins/VST3/"
+          cp -R "$P/AU/"*.component "$ROOT/Library/Audio/Plug-Ins/Components/"
           # ad-hoc signature (required to run on Apple Silicon); no Apple Developer ID yet, so not notarised
-          for b in "$ROOT"/Applications/*.app; do codesign --force --deep --sign - "$b"; done
+          for b in "$ROOT"/Applications/*.app "$ROOT"/Library/Audio/Plug-Ins/VST3/*.vst3 "$ROOT"/Library/Audio/Plug-Ins/Components/*.component; do
+            codesign --force --deep --sign - "$b"
+          done
           lipo -info "$ROOT"/Applications/*.app/Contents/MacOS/* | tee -a logs/5-package.txt
           mkdir -p dist
           pkgbuild --analyze --root "$ROOT" components.plist

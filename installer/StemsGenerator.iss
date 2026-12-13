@@ -10,6 +10,9 @@
 #ifndef BuildDir
   #define BuildDir "..\build\StemsGenerator_artefacts\Release"
 #endif
+#ifndef PluginDir
+  #define PluginDir "..\build\StemsGeneratorPlugin_artefacts\Release"
+#endif
 
 [Setup]
 AppId={{5E2A9C14-7B3D-4F81-A6E0-9D4C1B8E2F37}
@@ -33,7 +36,11 @@ UninstallDisplayIcon={app}\{#AppExe}
 
 [Files]
 Source: "{#BuildDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PluginDir}\VST3\{#AppName}.vst3\*"; DestDir: "{commoncf64}\VST3\{#AppName}.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "QuickStart.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#AppName}.vst3"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

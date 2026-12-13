@@ -86,7 +86,7 @@ bool AppStore::saveTemplate (const sg::Template& t)
 }
 
 // ================================================================================================================ Previewer
-Previewer::Previewer()
+Previewer::Previewer (bool ownDevice) : own (ownDevice)
 {
     formats.registerBasicFormats();
     transport.addChangeListener (this);
@@ -102,8 +102,34 @@ Previewer::~Previewer()
     devices.closeAudioDevice();
 }
 
+void Previewer::prepare (double sampleRate, int maxBlock)
+{
+    prepared = false;
+    scratch.setSize (2, juce::jmax (maxBlock, 512), false, false, true);
+    transport.prepareToPlay (juce::jmax (maxBlock, 512), sampleRate);
+    prepared = true;
+}
+
+void Previewer::release()
+{
+    prepared = false;
+    transport.releaseResources();
+}
+
+void Previewer::render (juce::AudioBuffer<float>& out)
+{
+    if (! prepared || ! transport.isPlaying()) return;
+    const int n = out.getNumSamples();
+    if (n > scratch.getNumSamples()) return;   // never allocate on the audio thread
+    scratch.clear (0, n);
+    juce::AudioSourceChannelInfo info (&scratch, 0, n);
+    transport.getNextAudioBlock (info);
+    for (int c = 0; c < out.getNumChannels(); ++c) out.addFrom (c, 0, scratch, juce::jmin (c, 1), 0, n);
+}
+
 bool Previewer::ensureDevice()
 {
+    if (! own) return prepared.load();
     if (deviceTried) return deviceReady;
     deviceTried = true;
     const auto err = devices.initialiseWithDefaultDevices (0, 2);
@@ -575,7 +601,9 @@ void HelpPanel::resized()
 }
 
 // ================================================================================================================ MainComponent
-MainComponent::MainComponent()
+MainComponent::MainComponent (Previewer* external)
+    : ownPreviewer (external != nullptr ? nullptr : std::make_unique<Previewer>()),
+      previewer (external != nullptr ? *external : *ownPreviewer)
 {
     setLookAndFeel (&lnf);
     juce::LookAndFeel::setDefaultLookAndFeel (&lnf);
@@ -704,6 +732,7 @@ MainComponent::~MainComponent()
     for (int i = 0; i < 600 && workRunning; ++i) juce::Thread::sleep (10);
     stopTimer();
     previewer.stop();
+    previewer.onStop = nullptr;
     storeSettings();
     juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     setLookAndFeel (nullptr);
@@ -946,7 +975,10 @@ void MainComponent::togglePlay (int i)
     const auto& c = t.features.coarseRms;
     if (! c.empty()) start = std::max (0.0, (double) (std::max_element (c.begin(), c.end()) - c.begin()) * 0.5 - 1.0);
     if (previewer.play (toFile (t.file), start)) previewer.playingTrack = i;
-    else juce::AlertWindow::showAsync (juce::MessageBoxOptions().withTitle ("No audio output").withMessage ("Could not open an audio output to play the track.").withButton ("OK"), nullptr);
+    else juce::AlertWindow::showAsync (juce::MessageBoxOptions().withTitle ("No audio output")
+                                           .withMessage (ownPreviewer != nullptr ? "Could not open an audio output to play the track."
+                                                                                 : "Start the audio in your DAW (the plugin plays the track through its own output).")
+                                           .withButton ("OK"), nullptr);
     list.updateContent();
     list.repaint();
 }

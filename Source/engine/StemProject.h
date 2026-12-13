@@ -42,6 +42,8 @@ struct Track
     std::vector<int> busMembers;     // for a bus: the exported tracks it is made of
     int busOf = -1;                  // this track is played by bus busOf (whose sound is used instead)
     int sameAs = -1;                 // practically the same audio as this track
+    int offset = 0;                  // samples to shift this track by to line up with the master (plugin latency)
+    bool offsetKnown = false;        // the track is clearly in the master, so `offset` was measured
     std::string note;                // why it is in / out, for the UI
 };
 
@@ -81,6 +83,7 @@ struct Settings
     fs::path outputFolder;           // empty: next to the tracks
     bool keepWavFolder = false;      // keep the loose WAVs next to the zip
     Headroom headroom = Headroom::Off;
+    bool alignToMaster = true;       // shift tracks by the latency measured against the master
 };
 
 struct PlannedStem

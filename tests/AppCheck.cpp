@@ -28,6 +28,16 @@ int main (int argc, char** argv)
         if (juce::String (argv[i]) == "--shots") shots = juce::File (juce::String (argv[i + 1]));
     if (shots != juce::File()) shots.createDirectory();
     auto sf = [&] (const char* n) { return shots == juce::File() ? juce::File() : shots.getChildFile (n); };
+    // --folder <dir>: only load a real export and take a screenshot of the review screen
+    for (int i = 1; i + 1 < argc; ++i)
+        if (juce::String (argv[i]) == "--folder")
+        {
+            MainComponent mc;
+            mc.setSize (MainComponent::W, MainComponent::H);
+            mc.load ({ juce::File (juce::String (argv[i + 1])) }, true);
+            shot (mc, sf ("real-review.png"));
+            return 0;
+        }
 
     const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("sg_app_check");
     tmp.deleteRecursively();

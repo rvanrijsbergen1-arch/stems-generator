@@ -442,6 +442,47 @@ static void testVariants (const fs::path& tmp)
         const auto r = p.exportStems (s);
         CHECK (r.ok && r.sum.verdict == SumCheck::Verdict::NoMaster, "no master: compared with all tracks: " + r.sum.text);
     }
+    // a group with plugin latency + EQ: found anyway, every other track lined up with the master
+    {
+        const auto dir = tmp / "latency";
+        testproject::makeTestProject (dir, false, "Night Rave 150BPM F#m_", 88);
+        StemProject p;
+        p.scanFolder (dir);
+        const auto* kg = find (p, "Kick Group");
+        CHECK (kg->role == Role::Bus && kg->include && kg->busMembers.size() == 2, "latency: kick group still found as a bus");
+        CHECK (! find (p, "Kick")->include && ! find (p, "Kick Tail")->include, "latency: its layers are not doubled");
+        CHECK (std::abs (find (p, "Lead")->offset - 88) <= 4 && std::abs (find (p, "Clap")->offset - 88) <= 4, "latency: tracks lined up with the master (" + std::to_string (find (p, "Lead")->offset) + ", " + std::to_string (find (p, "Clap")->offset) + ")");
+        int wrong = 0;
+        for (const auto& t : p.tracks()) if (t.offset != 0 && std::abs (t.offset - 88) > 4) ++wrong;
+        CHECK (wrong == 0, "latency: no track shifted by a wrong amount");
+        CHECK (kg->offset == 0, "latency: the group itself already sits right");
+        CHECK (find (p, "Reverb")->offset == 0, "latency: a reverb return is never shifted");
+        Settings s;
+        s.outputFolder = tmp / "outlat";
+        auto r = p.exportStems (s);
+        CHECK (r.ok && (r.sum.verdict == SumCheck::Verdict::Perfect || r.sum.verdict == SumCheck::Verdict::MasterProcessed), "latency: sum check ok: " + r.sum.text);
+        s.alignToMaster = false;
+        s.outputFolder = tmp / "outlat2";
+        auto r2 = p.exportStems (s);
+        CHECK (r2.ok && r2.sum.differenceDb > r.sum.differenceDb + 10.0f, "latency: lining up makes the stems match far better");
+    }
+    // a 24-bit export that goes over 0 dB is reported
+    {
+        const auto dir = tmp / "clip";
+        fs::create_directories (dir);
+        Audio a;
+        a.sampleRate = 44100;
+        for (int i = 0; i < 44100 * 3; ++i) { const float v = 1.6f * std::sin ((float) i * 0.03f); a.left.push_back (v); a.right.push_back (v); }
+        writeWav (dir / "Song_Lead.wav", a, SampleFormat::Pcm24);
+        for (auto& v : a.left) v *= 0.1f;
+        for (auto& v : a.right) v *= 0.1f;
+        writeWav (dir / "Song_Pad.wav", a, SampleFormat::Pcm24);
+        StemProject p;
+        p.scanFolder (dir);
+        bool warned = false;
+        for (const auto& w : p.scanWarnings()) warned = warned || (w.find ("32-bit float") != std::string::npos && w.find ("Lead") != std::string::npos);
+        CHECK (warned, "clipping in the export is reported");
+    }
     // part of the song routed straight to the master: not in any track
     {
         const auto dir = tmp / "direct";
@@ -452,7 +493,7 @@ static void testVariants (const fs::path& tmp)
         p.scanFolder (dir);
         bool warned = false;
         for (const auto& w : p.scanWarnings()) warned = warned || w.find ("straight to the Master") != std::string::npos;
-        CHECK (p.masterCoverage() > 0 && p.masterCoverage() < 0.93 && warned, "audio straight to the master noticed");
+        CHECK (p.masterCoverage() > 0 && p.masterCoverage() < 0.93 && warned, "audio straight to the master noticed (" + std::to_string (p.masterCoverage()) + ")");
         Settings s;
         s.outputFolder = tmp / "outd";
         const auto r = p.exportStems (s);

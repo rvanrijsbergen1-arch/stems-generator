@@ -53,7 +53,9 @@ inline void kick (Audio& a, double t, bool tailOnly)
         addMono (a, at (t) + k, (float) (v * 0.8));
     }
 }
-inline int makeTestProject (const fs::path& dir, bool processed, const std::string& prefix = "Night Rave 150BPM F#m_")
+/** latency > 0: the Kick Group has a plugin with that much latency and a low-shelf EQ; FL delays everything else in
+    the master to match (plugin delay compensation), but the separately exported tracks are not delayed. */
+inline int makeTestProject (const fs::path& dir, bool processed, const std::string& prefix = "Night Rave 150BPM F#m_", int latency = 0)
 {
     fs::create_directories (dir);
     rng.seed (7);
@@ -288,16 +290,33 @@ inline int makeTestProject (const fs::path& dir, bool processed, const std::stri
     for (size_t k = 0; k < total; ++k)
     {
         // kick group: both layers + a gentle saturation (bus processing)
-        const float kl = t["Kick"].left[k] + t["Kick Tail"].left[k];
+        const size_t src = k >= (size_t) latency ? k - (size_t) latency : total;
+        const float kl = src < total ? t["Kick"].left[src] + t["Kick Tail"].left[src] : 0.0f;
         kickGroup.left[k] = kickGroup.right[k] = (float) std::tanh (1.2 * kl) / 1.1f;
         drumBus.left[k] = t["Clap"].left[k] + t["Perc"].left[k] + t["Insert 7"].left[k];
         drumBus.right[k] = t["Clap"].right[k] + t["Perc"].right[k] + t["Insert 7"].right[k];
     }
+    if (latency > 0)
+    {
+        // an EQ on the group (one-pole low shelf: more weight below ~200 Hz)
+        float lp = 0;
+        const float a = 1.0f - std::exp (-2.0f * 3.14159265f * 200.0f / sr);
+        for (size_t k = 0; k < total; ++k)
+        {
+            lp += a * (kickGroup.left[k] - lp);
+            kickGroup.left[k] = kickGroup.right[k] = kickGroup.left[k] + 0.5f * lp;
+        }
+    }
     for (size_t k = 0; k < total; ++k)
     {
-        double l = kickGroup.left[k] + drumBus.left[k], r = kickGroup.right[k] + drumBus.right[k];
-        for (auto n : { "Bass", "Lead", "Insert 9", "Chords", "Pad", "Piano", "Vox", "Riser", "Atmos", "Reverb" })
-        { l += t[n].left[k]; r += t[n].right[k]; }
+        double l = kickGroup.left[k], r = kickGroup.right[k];
+        const size_t d = k >= (size_t) latency ? k - (size_t) latency : total;   // compensated: delayed like the group
+        if (d < total)
+        {
+            l += drumBus.left[d]; r += drumBus.right[d];
+            for (auto n : { "Bass", "Lead", "Insert 9", "Chords", "Pad", "Piano", "Vox", "Riser", "Atmos", "Reverb" })
+            { l += t[n].left[d]; r += t[n].right[d]; }
+        }
         if (processed) { l = std::tanh (l * 1.3) / 1.2; r = std::tanh (r * 1.3) / 1.2; }
         master.left[k] = (float) l; master.right[k] = (float) r;
     }

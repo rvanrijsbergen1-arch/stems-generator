@@ -42,10 +42,11 @@ int main (int argc, char** argv)
     {
         const auto& t = p.tracks()[i];
         const auto& f = t.features;
-        std::printf ("%-3s %-14s %-16s %3d%% %-12s | %-40s | pk %5.1f act %.2f c %5.0f fl %.2f on %4.1f pc %.2f w %.2f lr %.2f ton %.2f sp %.2f | %s\n",
+        std::printf ("%-3s %-14s %-16s %3d%% %-12s off%5d | %-40s | pk %5.1f act %.2f c %5.0f fl %.2f on %4.1f pc %.2f w %.2f lr %.2f ton %.2f sp %.2f | %s\n",
                      t.include ? "ON" : "-", t.name.c_str(), stemName (t.stem), (int) (t.suggestion.confidence * 100),
-                     roleName (t.role), t.suggestion.reason.c_str(), f.peakDb, f.activeRatio, f.centroidHz, f.flatness, f.onsetRate,
+                     roleName (t.role), t.offset, t.suggestion.reason.c_str(), f.peakDb, f.activeRatio, f.centroidHz, f.flatness, f.onsetRate,
                      f.percussive, f.width, f.lrCorrelation, f.tonalStrength, f.centroidSpread, t.note.c_str());
+        if (! t.busMembers.empty()) { std::printf ("      members:"); for (int m : t.busMembers) std::printf (" [%s]", p.tracks()[(size_t) m].name.c_str()); std::printf ("\n"); }
     }
     for (const auto& w : p.scanWarnings()) std::printf ("note: %s\n", w.c_str());
     if (scanOnly) return 0;

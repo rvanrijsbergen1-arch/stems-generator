@@ -12,7 +12,7 @@ namespace
 {
 constexpr double pi = 3.14159265358979323846;
 
-void fft (std::vector<std::complex<float>>& a)
+void fft (std::vector<std::complex<float>>& a, bool inverse = false)
 {
     const size_t n = a.size();
     for (size_t i = 1, j = 0; i < n; ++i)
@@ -24,7 +24,7 @@ void fft (std::vector<std::complex<float>>& a)
     }
     for (size_t len = 2; len <= n; len <<= 1)
     {
-        const double ang = -2.0 * pi / (double) len;
+        const double ang = (inverse ? 2.0 : -2.0) * pi / (double) len;
         const std::complex<float> wl ((float) std::cos (ang), (float) std::sin (ang));
         for (size_t i = 0; i < n; i += len)
         {
@@ -115,6 +115,8 @@ Features analyse (const Audio& a)
         mid += m * m; side += s * s;
     }
     f.peakDb = toDb (peak);
+    for (size_t i = 0; i < total; ++i)
+        if (std::abs (a.left[i]) >= 0.99999f || std::abs (a.right[i]) >= 0.99999f) ++f.clippedSamples;
     f.lrCorrelation = ll > 0 && rr > 0 ? (float) (lr / std::sqrt (ll * rr)) : 1.0f;
     f.width = mid > 1e-12 ? (float) std::min (4.0, side / mid) : 0.0f;
 
@@ -312,6 +314,51 @@ std::vector<float> excerpt (const Audio& a, double startSec, double lengthSec, i
     return out;
 }
 
+void fftInPlace (std::vector<std::complex<float>>& a, bool inverse) { fft (a, inverse); }
+
+std::vector<std::complex<float>> stft (const std::vector<float>& x, size_t n, size_t hop, size_t& frames)
+{
+    frames = x.size() >= n ? (x.size() - n) / hop + 1 : 0;
+    const size_t bins = n / 2 + 1;
+    std::vector<std::complex<float>> out (frames * bins);
+    const auto win = hann (n);
+    std::vector<std::complex<float>> buf (n);
+    for (size_t f = 0; f < frames; ++f)
+    {
+        for (size_t i = 0; i < n; ++i) buf[i] = { x[f * hop + i] * win[i], 0.0f };
+        fft (buf);
+        std::copy (buf.begin(), buf.begin() + (long) bins, out.begin() + (long) (f * bins));
+    }
+    return out;
+}
+
+int bestLag (const std::vector<float>& a, const std::vector<float>& b, int maxLag, double& strength, double& atZero)
+{
+    strength = atZero = 0;
+    const size_t len = std::min (a.size(), b.size());
+    if (len == 0) return 0;
+    size_t n = 1;
+    while (n < 2 * len) n <<= 1;
+    std::vector<std::complex<float>> A (n), B (n);
+    double ea = 0, eb = 0;
+    for (size_t i = 0; i < len; ++i) { A[i] = { a[i], 0 }; B[i] = { b[i], 0 }; ea += (double) a[i] * a[i]; eb += (double) b[i] * b[i]; }
+    if (ea <= 0 || eb <= 0) return 0;
+    fft (A); fft (B);
+    for (size_t i = 0; i < n; ++i) A[i] = std::conj (A[i]) * B[i];
+    fft (A, true);
+    // A[L] = sum a[i] * b[i + L] (times n): b[i + L] ~ a[i] means b is L samples late
+    const double norm = (double) n * std::sqrt (ea * eb);
+    int best = 0;
+    double bestV = -1;
+    for (int L = -maxLag; L <= maxLag; ++L)
+    {
+        const double v = A[(size_t) ((L % (long) n + (long) n) % (long) n)].real() / norm;
+        if (L == 0) atZero = v;
+        if (std::abs (v) > bestV) { bestV = std::abs (v); best = L; strength = v; }
+    }
+    return best;
+}
+
 double estimateBpm (const std::vector<const Features*>& tracks)
 {
     double hop = 0;
@@ -362,7 +409,8 @@ double estimateBpm (const std::vector<const Features*>& tracks)
         if (score > best) { best = score; bestBpm = bpm; }
     }
     const double rounded = std::round (bestBpm);
-    return std::abs (rounded - bestBpm) < 0.35 ? rounded : std::round (bestBpm * 10.0) / 10.0;
+    // hard dance tempos are whole numbers
+    return std::abs (rounded - bestBpm) < 0.6 ? rounded : std::round (bestBpm * 10.0) / 10.0;
 }
 
 std::string estimateKey (const std::vector<const Features*>& tracks)

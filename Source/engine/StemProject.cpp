@@ -3,6 +3,10 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <climits>
+#include <cstdio>
+#include <cstdlib>
+#include <cstdint>
 #include <ctime>
 #include <map>
 #include <numeric>
@@ -55,27 +59,45 @@ double dot (const std::vector<float>& a, const std::vector<float>& b)
     return s;
 }
 
-/** min |y - X a|^2, a >= 0, from the Gram matrix; coordinate descent. Returns a. */
-std::vector<double> nnls (const std::vector<std::vector<double>>& G, const std::vector<double>& b)
+/** Adds a track into L/R, shifted by `offset` samples (positive = later), within [0, len). */
+void addShifted (std::vector<float>& L, std::vector<float>& R, const Audio& a, int offset, size_t len, float gain = 1.0f)
 {
-    const size_t n = b.size();
-    std::vector<double> a (n, 0.0), grad (b);   // grad = b - G a
-    for (int sweep = 0; sweep < 300; ++sweep)
+    for (size_t i = 0; i < a.frames(); ++i)
     {
-        double change = 0;
-        for (size_t k = 0; k < n; ++k)
-        {
-            if (G[k][k] <= 0) continue;
-            const double next = std::max (0.0, a[k] + grad[k] / G[k][k]);
-            const double d = next - a[k];
-            if (d == 0) continue;
-            for (size_t m = 0; m < n; ++m) grad[m] -= G[m][k] * d;
-            a[k] = next;
-            change = std::max (change, std::abs (d));
-        }
-        if (change < 1e-6) break;
+        const long d = (long) i + offset;
+        if (d < 0) continue;
+        if ((size_t) d >= len) break;
+        L[(size_t) d] += a.left[i] * gain;
+        R[(size_t) d] += a.right[i] * gain;
     }
-    return a;
+}
+
+/** Share of `ref` that `x` explains per frequency (latency, EQ and phase do not count as a difference). */
+double coherentShare (const std::vector<float>& refL, const std::vector<float>& refR, const std::vector<float>& xL, const std::vector<float>& xR, int rate)
+{
+    Audio ra, xa;
+    ra.sampleRate = xa.sampleRate = rate;
+    ra.left = refL; ra.right = refR; xa.left = xL; xa.right = xR;
+    const double sec = (double) refL.size() / rate;
+    const auto r = excerpt (ra, 0.0, sec, 11025), x = excerpt (xa, 0.0, sec, 11025);
+    size_t fr = 0, fx = 0;
+    const auto SR = stft (r, 1024, 512, fr), SX = stft (x, 1024, 512, fx);
+    const size_t frames = std::min (fr, fx), bins = 513;
+    double num = 0, den = 0;
+    for (size_t b = 0; b < bins; ++b)
+    {
+        std::complex<double> c = 0;
+        double pr = 0, px = 0;
+        for (size_t f = 0; f < frames; ++f)
+        {
+            const auto u = SR[f * bins + b], v = SX[f * bins + b];
+            c += std::complex<double> (std::conj (v) * u);
+            pr += std::norm (u); px += std::norm (v);
+        }
+        den += pr;
+        if (px > 0) num += std::norm (c) / px;
+    }
+    return den > 0 ? num / den : 0.0;
 }
 
 std::string fmtDb (double db)
@@ -351,6 +373,29 @@ bool StemProject::analyseAll (const LearnedNames* learned, const Progress& progr
         }
         const size_t w = (size_t) (excerptWindow / 0.5);
         std::vector<bool> covered (n, false), used (slots + 1, false);
+        // first: the loudest part of the master (a drop), so what is missing there is heard
+        for (size_t i = 0; i < n; ++i)
+        {
+            const auto& c = list[i].features.coarseRms;
+            if (! list[i].error.empty() || c.size() < w || guessFromName (list[i].name).role != Role::Master) continue;
+            double run = 0, best = -1;
+            size_t bestStart = 0;
+            for (size_t k = 0; k < c.size(); ++k)
+            {
+                run += (double) c[k] * c[k];
+                if (k >= w) run -= (double) c[k - w] * c[k - w];
+                if (k + 1 >= w && run > best) { best = run; bestStart = k + 1 - w; }
+            }
+            windows.push_back ((double) bestStart * 0.5);
+            for (size_t k = bestStart; k < bestStart + w && k < slots; ++k) used[k] = true;
+            for (size_t t2 = 0; t2 < n; ++t2)
+            {
+                int cnt = 0;
+                for (size_t k = bestStart; k < bestStart + w && k < slots; ++k) cnt += on[t2][k] ? 1 : 0;
+                if (cnt >= 2) covered[t2] = true;
+            }
+            break;
+        }
         for (int pick = 0; pick < 4; ++pick)
         {
             double best = 0;
@@ -370,7 +415,7 @@ bool StemProject::analyseAll (const LearnedNames* learned, const Progress& progr
                 const double score = fresh * 1000 + all;
                 if (score > best) { best = score; bestStart = st; }
             }
-            if (best < 1000 && pick > 0) break;   // nothing new to hear
+            if (best < 1000 && ! windows.empty()) break;   // nothing new to hear
             if (best <= 0) break;
             windows.push_back ((double) bestStart * 0.5);
             for (size_t k = bestStart; k < bestStart + w && k < slots; ++k) used[k] = true;
@@ -424,104 +469,195 @@ bool StemProject::analyseAll (const LearnedNames* learned, const Progress& progr
     for (int i = 0; i < (int) n; ++i)
         if (i != master && list[(size_t) i].role == Role::Master) list[(size_t) i].role = Role::Duplicate;
     if (n > 0 && rates.size() > 1) warnings.push_back ("Not every file has the same sample rate; the odd ones out are skipped.");
+    {
+        // a fixed-point export cuts everything above 0 dB off: in the tracks that is lost for good
+        std::string clipped;
+        int count = 0;
+        for (const auto& t : list)
+            if (t.error.empty() && ! t.info.isFloat && t.features.clippedSamples >= 50 && guessFromName (t.name).role != Role::Master)
+                clipped += (count++ ? ", " : "") + t.name;
+        if (count > 0)
+            warnings.push_back (std::to_string (count) + (count == 1 ? " track goes" : " tracks go") + " over 0 dB in your " +
+                                std::to_string (list.front().info.bitsPerSample) + "-bit export and " + (count == 1 ? "is" : "are") + " cut off there (" + clipped +
+                                "). Export again from FL Studio as 32-bit float WAV to keep them clean.");
+    }
     return true;
 }
 
 void StemProject::detectRelations (const Progress& progress)
 {
+    // Which tracks are made of which: compared per frequency (short-time spectra), so plugin latency, EQ, phase
+    // and polarity on a bus do not hide the relation. For every track: the best linear fit from the others, per
+    // frequency bin; the part each other track explains is its "share".
     const int n = (int) list.size();
-    std::vector<double> energy ((size_t) n, 0.0);
+    const size_t N = 1024, hop = 512, bins = N / 2 + 1;
     std::vector<bool> active ((size_t) n, false);
-    const double minEnergy = excerptRate * excerptWindow * 1e-7;   // ~ -70 dBFS RMS
-    for (int i = 0; i < n; ++i)
+    std::vector<std::vector<std::complex<float>>> spec ((size_t) n);
+    size_t frames = 0;
     {
-        if (excerpts[(size_t) i].empty()) continue;
-        energy[(size_t) i] = dot (excerpts[(size_t) i], excerpts[(size_t) i]);
-        active[(size_t) i] = energy[(size_t) i] > minEnergy && list[(size_t) i].role != Role::Silent;
+        const double minEnergy = excerptRate * excerptWindow * 1e-7;   // ~ -70 dBFS RMS
+        for (int i = 0; i < n; ++i)
+            active[(size_t) i] = ! excerpts[(size_t) i].empty() && list[(size_t) i].role != Role::Silent
+                                 && dot (excerpts[(size_t) i], excerpts[(size_t) i]) > minEnergy;
+        std::vector<size_t> fr ((size_t) n, 0);
+        parallelFor ((size_t) n, [&] (size_t i) { if (active[i]) spec[i] = stft (excerpts[i], N, hop, fr[i]); }, {});
+        frames = SIZE_MAX;
+        for (int i = 0; i < n; ++i) if (active[(size_t) i]) frames = std::min (frames, fr[(size_t) i]);
+        if (frames == SIZE_MAX || frames == 0) { excerpts.clear(); return; }
     }
-    // all pair products once
-    std::vector<std::vector<double>> P ((size_t) n, std::vector<double> ((size_t) n, 0.0));
-    parallelFor ((size_t) n, [&] (size_t ui) {
-        const int i = (int) ui;
-        if (! active[ui]) return;
-        P[ui][ui] = energy[ui];
-        for (int j = i + 1; j < n; ++j)
-            if (active[(size_t) j]) P[ui][(size_t) j] = dot (excerpts[ui], excerpts[(size_t) j]);
-    }, {});
-    for (int i = 0; i < n; ++i) for (int j = i + 1; j < n; ++j) P[(size_t) j][(size_t) i] = P[(size_t) i][(size_t) j];
-    int activeCount = 0;
-    for (int i = 0; i < n; ++i) if (active[(size_t) i] && i != master) ++activeCount;
+    // cross-spectra of every pair, summed over time: C[b][i][j] = sum conj(S_i) S_j
+    std::vector<int> idx;                       // active tracks
+    for (int i = 0; i < n; ++i) if (active[(size_t) i]) idx.push_back (i);
+    const size_t m = idx.size();
+    std::vector<std::complex<double>> C (bins * m * m);
+    auto cx = [&] (size_t b, size_t x, size_t y) -> std::complex<double>& { return C[(b * m + x) * m + y]; };
+    parallelFor (m, [&] (size_t x) {
+        const auto& sx = spec[(size_t) idx[x]];
+        for (size_t y = x; y < m; ++y)
+        {
+            const auto& sy = spec[(size_t) idx[y]];
+            for (size_t b = 0; b < bins; ++b)
+            {
+                std::complex<double> acc = 0;
+                for (size_t f = 0; f < frames; ++f)
+                {
+                    const auto p = std::conj (sx[f * bins + b]) * sy[f * bins + b];
+                    acc += std::complex<double> (p.real(), p.imag());
+                }
+                cx (b, x, y) = acc;
+            }
+        }
+    }, [&] (size_t done) { return ! progress || progress (0.95f + 0.03f * (float) done / (float) std::max<size_t> (1, m), "Finding buses"); });
+    for (size_t b = 0; b < bins; ++b)
+        for (size_t x = 0; x < m; ++x)
+            for (size_t y = 0; y < x; ++y) cx (b, x, y) = std::conj (cx (b, y, x));
+    spec.clear();
 
-    struct Fit { double explained = 0; std::vector<int> members; };
-    auto fitOf = [&] (int j) {
-        Fit f;
-        std::vector<std::pair<double, int>> cands;
-        for (int k = 0; k < n; ++k)
+    std::vector<int> pos ((size_t) n, -1);
+    for (size_t x = 0; x < m; ++x) pos[(size_t) idx[x]] = (int) x;
+    std::vector<double> E (m, 0.0);
+    for (size_t x = 0; x < m; ++x) for (size_t b = 0; b < bins; ++b) E[x] += cx (b, x, x).real();
+
+    // share of j's energy that k alone explains (coherence, weighted by j's spectrum)
+    auto pairShare = [&] (size_t j, size_t k) {
+        double s = 0;
+        for (size_t b = 0; b < bins; ++b)
         {
-            if (k == j || ! active[(size_t) k] || k == master) continue;
-            const double cosv = P[(size_t) k][(size_t) j] / std::sqrt (energy[(size_t) k] * energy[(size_t) j]);
-            if (cosv > 0.03) cands.push_back ({ cosv, k });
+            const double pk = cx (b, k, k).real();
+            if (pk > 0) s += std::norm (cx (b, k, j)) / pk;
         }
-        std::sort (cands.rbegin(), cands.rend());
-        if (cands.size() > 32) cands.resize (32);
-        if (cands.empty()) return f;
-        const size_t m = cands.size();
-        std::vector<std::vector<double>> G (m, std::vector<double> (m));
-        std::vector<double> b (m);
-        for (size_t x = 0; x < m; ++x)
-        {
-            b[x] = P[(size_t) cands[x].second][(size_t) j];
-            for (size_t y = 0; y < m; ++y) G[x][y] = P[(size_t) cands[x].second][(size_t) cands[y].second];
-        }
-        const auto a = nnls (G, b);
-        double aGa = 0, ba = 0;
-        for (size_t x = 0; x < m; ++x)
-        {
-            ba += b[x] * a[x];
-            for (size_t y = 0; y < m; ++y) aGa += a[x] * G[x][y] * a[y];
-        }
-        const double residual = std::max (0.0, energy[(size_t) j] - 2 * ba + aGa);
-        f.explained = 1.0 - residual / energy[(size_t) j];
-        for (size_t x = 0; x < m; ++x)
-            // a real part of j: played at a sensible gain and not lost in rounding (quiet hats in a loud drum bus count)
-            if (a[x] >= 0.2 && a[x] * a[x] * G[x][x] >= 0.002 * energy[(size_t) j]) f.members.push_back (cands[x].second);
-        return f;
+        return E[j] > 0 ? s / E[j] : 0.0;
     };
+    struct Fit { double explained = 0; std::vector<std::pair<int, double>> shares; };   // (track, share)
+    // j explained by the tracks in `cands` (track indices): per bin least squares, B ~ sum_k H_k S_k
+    auto fit = [&] (int jt, const std::vector<int>& candTracks) {
+        Fit out;
+        const size_t j = (size_t) pos[(size_t) jt];
+        const size_t K = candTracks.size();
+        if (K == 0 || E[j] <= 0) return out;
+        std::vector<size_t> c (K);
+        for (size_t k = 0; k < K; ++k) c[k] = (size_t) pos[(size_t) candTracks[k]];
+        std::vector<double> share (K, 0.0);
+        std::vector<std::complex<double>> R (K * K), r (K), h (K);
+        for (size_t b = 0; b < bins; ++b)
+        {
+            double tr = 0;
+            for (size_t x = 0; x < K; ++x)
+            {
+                for (size_t y = 0; y < K; ++y) R[x * K + y] = cx (b, c[x], c[y]);
+                r[x] = cx (b, c[x], j);
+                tr += R[x * K + x].real();
+            }
+            if (tr <= 0) continue;
+            const double lam = 1e-4 * tr / (double) K + 1e-12;
+            for (size_t x = 0; x < K; ++x) R[x * K + x] += lam;
+            // Gaussian elimination with partial pivoting (K <= 16)
+            std::vector<std::complex<double>> A (R), v (r);
+            bool ok = true;
+            for (size_t col = 0; col < K && ok; ++col)
+            {
+                size_t piv = col;
+                for (size_t row = col + 1; row < K; ++row) if (std::abs (A[row * K + col]) > std::abs (A[piv * K + col])) piv = row;
+                if (std::abs (A[piv * K + col]) < 1e-30) { ok = false; break; }
+                if (piv != col) { for (size_t y = 0; y < K; ++y) std::swap (A[col * K + y], A[piv * K + y]); std::swap (v[col], v[piv]); }
+                for (size_t row = col + 1; row < K; ++row)
+                {
+                    const auto f = A[row * K + col] / A[col * K + col];
+                    if (f == std::complex<double> (0)) continue;
+                    for (size_t y = col; y < K; ++y) A[row * K + y] -= f * A[col * K + y];
+                    v[row] -= f * v[col];
+                }
+            }
+            if (! ok) continue;
+            for (size_t x = K; x-- > 0;)
+            {
+                auto s = v[x];
+                for (size_t y = x + 1; y < K; ++y) s -= A[x * K + y] * h[y];
+                h[x] = s / A[x * K + x];
+            }
+            // <H_k S_k, B> = H_k * sum S_k conj(B) = H_k * conj(r_k)
+            for (size_t x = 0; x < K; ++x) share[x] += (h[x] * std::conj (r[x])).real();
+        }
+        for (size_t x = 0; x < K; ++x)
+        {
+            out.explained += share[x] / E[j];
+            out.shares.push_back ({ candTracks[x], share[x] / E[j] });
+        }
+        out.explained = std::clamp (out.explained, 0.0, 1.0);
+        return out;
+    };
+    // the strongest candidates for j (by their pair share), never the master or excluded ones
+    auto candidatesFor = [&] (int jt, const std::set<int>& exclude, size_t maxK) {
+        std::vector<std::pair<double, int>> v;
+        const size_t j = (size_t) pos[(size_t) jt];
+        for (size_t x = 0; x < m; ++x)
+        {
+            const int kt = idx[x];
+            if (kt == jt || kt == master || exclude.count (kt)) continue;
+            const double s = pairShare (j, x);
+            if (s > 0.01) v.push_back ({ s, kt });
+        }
+        std::sort (v.rbegin(), v.rend());
+        if (v.size() > maxK) v.resize (maxK);
+        std::vector<int> out;
+        for (const auto& p : v) out.push_back (p.second);
+        return out;
+    };
+    constexpr double memberShare = 0.005;   // quiet hats in a loud drum bus still count (each part is checked both ways)
 
     // a master without "master" in its name: the loudest track that is made of (nearly) everything:
     // at least 4 kinds of sound, low end (kick or bass) and something on top
     if (master < 0)
     {
         int best = -1;
-        for (int j = 0; j < n; ++j)
+        for (int jt : idx)
         {
-            if (! active[(size_t) j] || list[(size_t) j].role != Role::Normal) continue;
-            const auto f = fitOf (j);
-            if (f.explained < 0.85 || f.members.size() < 4) continue;
+            if (list[(size_t) jt].role != Role::Normal) continue;
+            const auto f = fit (jt, candidatesFor (jt, {}, 16));
+            if (f.explained < 0.85) continue;
             std::set<Stem> kinds;
-            for (int m : f.members) kinds.insert (list[(size_t) m].stem);
+            int members = 0;
+            for (const auto& [k, s] : f.shares) if (s >= memberShare) { kinds.insert (list[(size_t) k].stem); ++members; }
             const bool low = kinds.count (Stem::Kick) || kinds.count (Stem::Bass);
             bool top = false;
             for (auto k : kinds) top = top || (k != Stem::Kick && k != Stem::Bass && k != Stem::Perc && k != Stem::Hats && k != Stem::Claps && k != Stem::Unassigned);
-            if (kinds.size() < 4 || ! low || ! top) continue;
-            if (best < 0 || energy[(size_t) j] > energy[(size_t) best]) best = j;
+            if (members < 4 || kinds.size() < 4 || ! low || ! top) continue;
+            if (best < 0 || E[(size_t) pos[(size_t) jt]] > E[(size_t) pos[(size_t) best]]) best = jt;
         }
         if (best >= 0)
         {
             master = best;
             list[(size_t) best].role = Role::Master;
             warnings.push_back ("\"" + list[(size_t) best].name + "\" sounds like the full mix: used as the master for the sum check.");
-            activeCount = 0;
-            for (int i = 0; i < n; ++i) if (active[(size_t) i] && i != master) ++activeCount;
         }
     }
 
     // how much of the master the tracks explain: what is missing goes straight to the Master in FL
     coverage = -1;
-    if (master >= 0 && master < n && active[(size_t) master])
+    if (master >= 0 && pos[(size_t) master] >= 0)
     {
-        coverage = std::clamp (fitOf (master).explained, 0.0, 1.0);
-        if (coverage < 0.93)
+        coverage = fit (master, candidatesFor (master, {}, 16)).explained;
+        if (coverage < 0.85)
         {
             const int pct = (int) std::lround ((1.0 - coverage) * 100.0);
             warnings.push_back ("About " + std::to_string (std::max (pct, 1)) + "% of your master is in none of the exported tracks: "
@@ -530,29 +666,215 @@ void StemProject::detectRelations (const Progress& progress)
         }
     }
 
-    for (int j = 0; j < n; ++j)
+    // latency: how much each track is early / late against the master (plugin delay compensation is in the
+    //    master but not in the separately exported tracks)
+    if (master >= 0 && ! excerpts[(size_t) master].empty())
     {
-        if (progress) progress (0.95f + 0.05f * (float) j / (float) std::max (1, n), "Finding buses");
-        auto& t = list[(size_t) j];
-        if (! active[(size_t) j] || j == master || t.role == Role::Sidechain) continue;
-        const auto f = fitOf (j);
-        if (f.explained < 0.8 || f.members.empty()) continue;
-        if (f.members.size() >= 2 || t.role == Role::Bus)
+        const int maxLag = (int) (0.02 * excerptRate);   // plugin latency (lookahead, linear phase): up to 20 ms
+        // compared on the changes of the signal (a high-pass): low notes give a broad, vague peak, the attacks a sharp one
+        auto edges = [] (const std::vector<float>& x) {
+            std::vector<float> d (x.size(), 0.0f);
+            for (size_t k = 2; k < x.size(); ++k) d[k] = x[k] - 2.0f * x[k - 1] + x[k - 2];
+            return d;
+        };
+        const auto masterEdges = edges (excerpts[(size_t) master]);
+        parallelFor ((size_t) n, [&] (size_t i) {
+            auto& t = list[i];
+            t.offset = 0;
+            t.offsetKnown = false;
+            if ((int) i == master || ! active[i]) return;
+            // a reverb / delay return is a late copy of other sounds by nature: never "aligned"
+            if (t.role == Role::Return) { t.offsetKnown = true; return; }
+            double strength = 0, atZero = 0;
+            const int lag = bestLag (masterEdges, edges (excerpts[i]), maxLag, strength, atZero);
+            double rawStrength = 0, rawAtZero = 0;
+            const int rawLag = bestLag (excerpts[(size_t) master], excerpts[i], maxLag, rawStrength, rawAtZero);
+            if (std::abs (strength) < 0.03 && std::abs (rawStrength) < 0.05) return;   // too little of it in the master to tell
+            // known only when both comparisons point the same way (both no shift, or the same shift)
+            if (std::abs (lag - rawLag) > 1) return;
+            t.offsetKnown = true;
+            // b late by `lag` -> shift the track by -lag (in project samples): only when the sharp (attacks) and the
+            // plain comparison agree, and the shift is clearly better than no shift
+            if (lag != 0 && std::abs (lag - rawLag) <= 1 && std::abs (strength) > 1.2 * std::abs (atZero) && std::abs (rawStrength) > std::abs (rawAtZero))
+                t.offset = (int) std::lround (-(double) lag * (double) rate / excerptRate);
+        }, {});
+        // plugin delay compensation delays every track that goes straight to the master by the same amount: when
+        // most measured tracks agree on one shift, a track whose own measurement was vague (low notes, noise)
+        // gets it too, if it fits that track at least as well as no shift
+        std::map<int, int> votes;
+        int measured = 0;
+        for (int i = 0; i < n; ++i) if (list[(size_t) i].offsetKnown && list[(size_t) i].role != Role::Return) { ++measured; if (list[(size_t) i].offset != 0) ++votes[list[(size_t) i].offset]; }
+        int common = 0, commonVotes = 0;
+        for (const auto& [o, v] : votes) if (v > commonVotes) { common = o; commonVotes = v; }
+        // neighbouring values (88 / 92) count for the same shift
+        int near = 0;
+        const int tolC = (int) std::lround (2.0 * rate / excerptRate);
+        for (const auto& [o, v] : votes) if (std::abs (o - common) <= tolC) near += v;
+        if (common != 0 && near >= 3 && near * 2 >= measured)
         {
-            t.role = Role::Bus;
-            t.busMembers = f.members;
-        }
-        else if (f.members.size() == 1)
-        {
-            const int k = f.members[0];
-            // the same audio twice (a copied track): both ways near-identical, not a track inside a bigger bus
-            const double cosv = P[(size_t) j][(size_t) k] / std::sqrt (energy[(size_t) j] * energy[(size_t) k]);
-            if (cosv >= 0.97 && list[(size_t) k].sameAs != j) t.sameAs = k;
+            const int lagC = (int) std::lround (-(double) common * excerptRate / (double) rate);
+            auto corrAt = [&] (const std::vector<float>& a, const std::vector<float>& b, int L) {
+                double sum = 0;
+                for (size_t k = 0; k < a.size(); ++k)
+                {
+                    const long j2 = (long) k + L;
+                    if (j2 >= 0 && (size_t) j2 < b.size()) sum += (double) a[k] * b[(size_t) j2];
+                }
+                return sum;
+            };
+            parallelFor ((size_t) n, [&] (size_t i) {
+                auto& t = list[i];
+                if ((int) i == master || ! active[i] || t.role == Role::Return || t.offset != 0) return;
+                // a track that clearly sits at 0 (both comparisons agree) stays there
+                const auto& mx = excerpts[(size_t) master];
+                const double c0 = corrAt (mx, excerpts[i], 0), cC = corrAt (mx, excerpts[i], lagC);
+                if (cC > 0 && cC >= c0) { t.offset = common; t.offsetKnown = true; }
+            }, {});
         }
     }
-    // a single-member "duplicate" of a track that is itself called a bus, or a "bus" whose fit found nothing:
+
+    // 1. what every track is made of (direct parts, checked both ways)
+    std::map<int, std::vector<std::pair<int, double>>> members;
+    std::map<int, double> explainedBy;
+    std::vector<int> work;
+    for (int jt : idx) if (jt != master && list[(size_t) jt].role != Role::Sidechain) work.push_back (jt);
+    for (size_t x = 0; x < work.size(); ++x)
+    {
+        const int jt = work[x];
+        if (progress) progress (0.98f + 0.02f * (float) x / (float) work.size(), "Finding buses");
+        const auto f = fit (jt, candidatesFor (jt, {}, 14));
+        explainedBy[jt] = f.explained;
+        auto& mem = members[jt];
+        for (const auto& [k, sh] : f.shares)
+        {
+            if (sh < memberShare) continue;
+            // k really is inside j: k itself is (mostly) explained by j and j's other parts
+            std::vector<int> back { jt };
+            for (const auto& [k2, s2] : f.shares) if (k2 != k && s2 >= memberShare) back.push_back (k2);
+            const double verify = fit (k, back).explained;
+            if (std::getenv ("SG_DEBUG")) std::fprintf (stderr, "  %s <- %s share %.3f verify %.3f\n", list[(size_t) jt].name.c_str(), list[(size_t) k].name.c_str(), sh, verify);
+            if (verify >= 0.45) mem.push_back ({ k, sh });
+        }
+        if (std::getenv ("SG_DEBUG")) std::fprintf (stderr, "%s explained %.3f\n", list[(size_t) jt].name.c_str(), f.explained);
+    }
+    // 2. direction. A bus can never sound earlier than what goes into it (plugin latency only adds up), and
+    //    a part shows up as "made of" its parent (part = parent minus the other parts) - keep the direction
+    //    with more parts.
+    const int tol = (int) std::lround (2.0 * rate / excerptRate);   // two excerpt samples
+    auto canContain = [&] (int j, int k) {
+        const auto& a1 = list[(size_t) j];
+        const auto& b1 = list[(size_t) k];
+        if (! a1.offsetKnown || ! b1.offsetKnown) return true;
+        return a1.offset <= b1.offset + tol;   // j (later or equal) can hold k
+    };
+    std::map<int, std::vector<int>> direct;
+    for (auto& [j, mem] : members)
+        for (const auto& [k, sh] : mem)
+        {
+            if (! canContain (j, k)) continue;
+            const auto it = members.find (k);
+            bool back = false;
+            if (it != members.end())
+                for (const auto& [k2, s2] : it->second) back = back || (k2 == j && canContain (k, j));
+            if (back)
+            {
+                // both look like "made of" the other: the bus is the one its parts explain well (a part is only
+                // half explained by its bus, the rest of the bus being other parts); then the one with more parts
+                const double ej = explainedBy[j], ek = explainedBy[k];
+                if (std::abs (ej - ek) >= 0.1) { if (ej < ek) continue; }
+                else
+                {
+                    size_t mj = 0, mk = 0;
+                    for (const auto& [x, y] : mem) mj += canContain (j, x) ? 1 : 0;
+                    for (const auto& [x, y] : it->second) mk += canContain (k, x) ? 1 : 0;
+                    if (mj < mk || (mj == mk && sh < 0.5)) continue;
+                }
+            }
+            direct[j].push_back (k);
+        }
+    // 3. buses: two or more parts (or one, when the name says bus). Parts that are themselves parts of another
+    //    part are left to that one (Leads Full holds the Sylenths; chordsnleads holds Leads Full, not the Sylenths).
+    for (const auto& [j, parts] : direct)
+    {
+        auto& t = list[(size_t) j];
+        std::set<int> sub;
+        for (int k : parts)
+        {
+            const auto it = direct.find (k);
+            // only a real sub-bus (well explained by its own parts) takes its parts away
+            if (it != direct.end() && it->second.size() >= 2 && explainedBy[k] >= 0.7) for (int g : it->second) sub.insert (g);
+        }
+        std::vector<int> mm;
+        for (int k : parts) if (! sub.count (k)) mm.push_back (k);
+        const double ex = explainedBy[j];
+        if ((mm.size() >= 2 && ex >= 0.7) || (t.role == Role::Bus && ! mm.empty() && ex >= 0.6))
+        {
+            t.role = Role::Bus;
+            t.busMembers = mm;
+        }
+    }
+    // safety net: a quiet plain track that is in no bus, but whose sound lives in one bus (with that bus's other
+    // parts it is explained well) belongs to that bus
+    for (int kt : work)
+    {
+        auto& t = list[(size_t) kt];
+        if (t.role == Role::Bus) continue;
+        bool inBus = false;
+        for (const auto& b2 : list) for (int mbr : b2.busMembers) inBus = inBus || mbr == kt;
+        if (inBus) continue;
+        const auto cands = candidatesFor (kt, {}, 6);
+        for (int jt : cands)
+        {
+            auto& bus = list[(size_t) jt];
+            if (bus.role != Role::Bus || ! canContain (jt, kt)) continue;
+            std::vector<int> back { jt };
+            for (int mbr : bus.busMembers) back.push_back (mbr);
+            auto withK = bus.busMembers;
+            withK.push_back (kt);
+            // k is mostly explained by the bus and its parts, and adding k explains more of the bus
+            if (fit (kt, back).explained >= 0.4 && fit (jt, bus.busMembers).explained + 0.005 < fit (jt, withK).explained)
+            {
+                bus.busMembers.push_back (kt);
+                break;
+            }
+        }
+    }
+    // 4. doubles: a plain track explained by exactly one other one, both ways
+    for (int jt : work)
+    {
+        auto& t = list[(size_t) jt];
+        if (t.role == Role::Bus || explainedBy[jt] < 0.9) continue;
+        const auto cands = candidatesFor (jt, {}, 2);
+        if (cands.empty()) continue;
+        const int k = cands.front();
+        if (list[(size_t) k].role == Role::Bus || list[(size_t) k].sameAs == jt) continue;
+        if (fit (jt, { k }).explained < 0.9 || fit (k, { jt }).explained < 0.9) continue;
+        t.sameAs = k;
+    }
     for (auto& t : list)
         if (t.role == Role::Bus && t.busMembers.empty()) t.role = Role::Normal;   // nothing else plays it: a normal track
+    // a "double" the master hears only once is a bus of one track: use one of them
+    if (master >= 0)
+        for (int jt : idx)
+        {
+            auto& t = list[(size_t) jt];
+            if (t.sameAs < 0 || t.role != Role::Normal) continue;
+            const auto f = fit (master, { jt });
+            const auto g = fit (master, { t.sameAs });
+            // the master holds this sound at about the level of one copy, not two: one of them is a bus of the other
+            const auto both = fit (master, { jt, t.sameAs });
+            (void) f; (void) g;
+            double hOne = 0;
+            for (const auto& [k, s] : both.shares) hOne += s;
+            const double one = std::max (f.explained, g.explained);
+            if (one > 0 && hOne <= one * 1.15)
+            {
+                t.role = Role::Bus;
+                t.busMembers = { t.sameAs };
+                t.sameAs = -1;
+            }
+        }
+
     excerpts.clear();
     excerpts.shrink_to_fit();
 }
@@ -619,10 +941,27 @@ void StemProject::resolve()
     {
         auto& bus = list[(size_t) b];
         const auto& ls = leafSets[b];
+        // which kinds of sound the bus holds: a sub-bus with a clear name ("Leads Full") counts as that kind,
+        // tracks with a vague name ("Sylenth1 #4", a guess from the sound) do not decide anything
         std::set<Stem> stems;
-        for (int l : ls) if (list[(size_t) l].stem != Stem::Unassigned) stems.insert (list[(size_t) l].stem);
+        std::function<void (int, int)> kinds = [&] (int node, int depth) {
+            const auto& t = list[(size_t) node];
+            if (t.userChangedStem) { if (t.stem != Stem::Unassigned) stems.insert (t.stem); return; }
+            const bool clearName = t.nameInfo.guess.stem != Stem::Unassigned && t.nameInfo.guess.stem != Stem::Returns
+                                   && t.nameInfo.guess.confidence >= 0.8f && t.nameInfo.alsoNamed.empty();
+            if (t.role == Role::Bus && ! t.busMembers.empty() && depth < 8)
+            {
+                if (clearName && depth > 0) { stems.insert (t.nameInfo.guess.stem); return; }
+                if (clearName) stems.insert (t.nameInfo.guess.stem);
+                for (int mb : t.busMembers) kinds (mb, depth + 1);
+                return;
+            }
+            if (t.stem != Stem::Unassigned && (t.learned || t.suggestion.confidence >= 0.8f)) stems.insert (t.stem);
+        };
+        if (bus.userChangedStem) stems.insert (bus.stem);
+        else kinds (b, 0);
         std::string names;
-        for (int l : ls) names += (names.empty() ? "" : ", ") + list[(size_t) l].name;
+        for (int mb : bus.busMembers) names += (names.empty() ? "" : ", ") + list[(size_t) mb].name;
         bool alreadyCovered = ! ls.empty();
         for (int l : ls) if (! covered.count (l)) alreadyCovered = false;
 
@@ -642,9 +981,17 @@ void StemProject::resolve()
                 auto& leaf = list[(size_t) l];
                 if (leaf.include) { leaf.include = false; leaf.busOf = b; leaf.note = "Plays through bus \"" + bus.name + "\" (that one is used)"; }
             }
-            // sub-buses of this bus are not needed either
-            for (int m : bus.busMembers)
-                if (list[(size_t) m].role == Role::Bus) { list[(size_t) m].include = false; list[(size_t) m].busOf = b; list[(size_t) m].note = "Inside bus \"" + bus.name + "\": skipped"; }
+            // sub-buses of this bus (at any depth) are not needed either
+            std::function<void (int, int)> subs = [&] (int node, int depth) {
+                for (int mb : list[(size_t) node].busMembers)
+                {
+                    auto& sb = list[(size_t) mb];
+                    if (sb.role != Role::Bus || depth > 8) continue;
+                    sb.include = false; sb.busOf = b; sb.note = "Inside bus \"" + bus.name + "\": skipped";
+                    subs (mb, depth + 1);
+                }
+            };
+            subs (b, 0);
         }
         else
         {
@@ -659,6 +1006,12 @@ void StemProject::resolve()
         if (t.include && t.sameAs >= 0 && list[(size_t) t.sameAs].include)
             t.note = "Sounds the same as \"" + list[(size_t) t.sameAs].name + "\" - doubled on purpose? If not, switch one off";
         if (t.include && t.role == Role::Return && t.note.empty()) t.note = "Send effect (reverb / delay)";
+        if (t.include && t.offset != 0 && t.note.empty() && rate > 0)
+        {
+            char b[96];
+            std::snprintf (b, sizeof b, "Moved %.1f ms to line up with your master (plugin latency)", 1000.0 * t.offset / rate);
+            t.note = b;
+        }
         if (t.include && t.note.empty() && ! t.nameInfo.alsoNamed.empty() && ! t.userChangedStem)
         {
             std::string other;
@@ -830,6 +1183,8 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
     if (rate <= 0 || frames == 0) { r.error = "No audio."; return r; }
     const size_t len = (size_t) frames;
     r.lengthSec = (double) len / rate;
+    const bool align = s.alignToMaster && master >= 0;
+    auto shiftOf = [&] (int ti) { return align ? list[(size_t) ti].offset : 0; };
 
     std::string base;
     {
@@ -868,7 +1223,7 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
                 Audio a;
                 std::string err;
                 if (! readWav (list[(size_t) ti].file, a, err)) continue;
-                for (size_t i = 0; i < std::min (len, a.frames()); ++i) { mixL[i] += a.left[i]; mixR[i] += a.right[i]; }
+                addShifted (mixL, mixR, a, shiftOf (ti), len);
             }
             ++step;
         }
@@ -899,8 +1254,7 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
             Audio a;
             std::string err;
             if (! readWav (t.file, a, err)) { r.warnings.push_back ("Could not read " + t.name + ": " + err); continue; }
-            const size_t n = std::min (len, a.frames());
-            for (size_t i = 0; i < n; ++i) { stL[i] += a.left[i]; stR[i] += a.right[i]; }
+            addShifted (stL, stR, a, shiftOf (ti), len);
             es.tracks.push_back (t.name);
         }
         double peak = 0, ll = 0, rr = 0, lr = 0, side = 0;
@@ -997,7 +1351,7 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
                 Audio a;
                 std::string err;
                 if (! readWav (t.file, a, err)) continue;
-                for (size_t k = 0; k < std::min (len, a.frames()); ++k) { refL[k] += a.left[k]; refR[k] += a.right[k]; }
+                addShifted (refL, refR, a, shiftOf (i), len);
             }
         }
         double eRef = 0, eRes = 0, eSum = 0, cross = 0;
@@ -1010,6 +1364,7 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
             eRes += dl * dl + dr * dr;
         }
         auto& sc = r.sum;
+        const double coherent = haveRef ? coherentShare (refL, refR, sumL, sumR, rate) : 1.0;
         sc.differenceDb = eRef > 0 ? (float) (10.0 * std::log10 (std::max (eRes, 1e-20) / eRef)) : 0.0f;
         sc.correlation = eRef > 0 && eSum > 0 ? (float) (cross / std::sqrt (eRef * eSum)) : 0.0f;
 
@@ -1033,10 +1388,10 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
             sc.verdict = haveRef ? SumCheck::Verdict::Perfect : SumCheck::Verdict::NoMaster;
             sc.text = "All stems together = " + vs + " (difference " + fmtDb (sc.differenceDb) + "). Nothing missing, nothing doubled.";
         }
-        else if (haveRef && sc.correlation >= 0.97f && left.empty())
+        else if (haveRef && (sc.correlation >= 0.97f || coherent >= 0.9) && left.empty())
         {
             sc.verdict = SumCheck::Verdict::MasterProcessed;
-            sc.text = "The stems add up to your master (match " + std::to_string ((int) std::lround (sc.correlation * 100)) + "%). "
+            sc.text = "The stems add up to your master (match " + std::to_string ((int) std::lround (std::max ((double) sc.correlation, coherent) * 100)) + "%). "
                       "They are not bit-identical because the master has its own processing (limiter / EQ on the master channel).";
         }
         else
@@ -1051,8 +1406,49 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
             }
             if (disabled) sc.text += " Some stems are switched off in the template.";
             if (haveRef && left.empty() && ! disabled)
-                sc.text += " Part of your master is in none of the exported tracks: channels that go straight to the Master in FL Studio? "
-                           "Route them to a mixer track and export again.";
+            {
+                // where: per 5 s, low end (< ~150 Hz) and the rest, master against the stems
+                auto lowpass = [&] (const std::vector<float>& L, const std::vector<float>& R) {
+                    std::vector<float> o (len);
+                    const float a = 1.0f - std::exp (-2.0f * 3.14159265f * 150.0f / (float) rate);
+                    float y1 = 0, y2 = 0;
+                    for (size_t i = 0; i < len; ++i) { y1 += a * (0.5f * (L[i] + R[i]) - y1); y2 += a * (y1 - y2); o[i] = y2; }
+                    return o;
+                };
+                const auto ml = lowpass (refL, refR), sl = lowpass (sumL, sumR);
+                const size_t seg = (size_t) rate * 5;
+                std::vector<std::pair<double, double>> lowGaps, highGaps;
+                for (size_t s0 = 0; s0 + seg <= len; s0 += seg)
+                {
+                    double em = 0, es = 0, hm = 0, hs = 0;
+                    for (size_t i = s0; i < s0 + seg; ++i)
+                    {
+                        em += (double) ml[i] * ml[i]; es += (double) sl[i] * sl[i];
+                        const double mh = 0.5 * (refL[i] + refR[i]) - ml[i], sh = 0.5 * (sumL[i] + sumR[i]) - sl[i];
+                        hm += mh * mh; hs += sh * sh;
+                    }
+                    const double t0 = (double) s0 / rate, t1 = t0 + 5.0;
+                    auto add = [] (std::vector<std::pair<double, double>>& g, double a1, double b1) {
+                        if (! g.empty() && std::abs (g.back().second - a1) < 0.01) g.back().second = b1; else g.push_back ({ a1, b1 });
+                    };
+                    if (em > 1e-4 * seg && em > 4.0 * es) add (lowGaps, t0, t1);   // master 6 dB+ more low end
+                    if (hm > 1e-4 * seg && hm > 4.0 * hs) add (highGaps, t0, t1);
+                }
+                auto ranges = [] (const std::vector<std::pair<double, double>>& g) {
+                    std::string out;
+                    for (size_t i = 0; i < g.size() && i < 4; ++i) out += (i ? ", " : "") + fmtTime (g[i].first) + "-" + fmtTime (g[i].second);
+                    return out;
+                };
+                if (! lowGaps.empty())
+                    sc.text += " The low end (kick / bass) of your master is missing from the tracks around " + ranges (lowGaps) +
+                               ": a kick or bass that goes straight to the Master in FL Studio? Give it its own mixer track and export again.";
+                else if (! highGaps.empty())
+                    sc.text += " Part of your master is missing from the tracks around " + ranges (highGaps) +
+                               ": channels that go straight to the Master in FL Studio? Route them to a mixer track and export again.";
+                else
+                    sc.text += " Part of your master may be in none of the tracks (channels that go straight to the Master in FL Studio?), "
+                               "or the master has its own processing (limiter / clipper / EQ on the master channel).";
+            }
             int doubles = 0;
             for (const auto& t : list) if (t.include && t.sameAs >= 0 && list[(size_t) t.sameAs].include) ++doubles;
             if (doubles > 0) sc.text += " Some tracks sound the same as another track: check for doubles.";
@@ -1071,6 +1467,17 @@ ExportResult StemProject::exportStems (const Settings& s, Progress progress) con
         o << "Length:       " << fmtTime (r.lengthSec) << "  (every stem starts at 0:00 and has the same length)\n";
         o << "Format:       WAV, " << (s.format == SampleFormat::Pcm24 ? "24-bit" : "32-bit float") << ", " << rate << " Hz, stereo\n";
         o << "Template:     " << s.tmpl.name << (s.kickAndBassTogether ? " (kick and bass together)" : "") << "\n";
+        if (align)
+        {
+            int moved = 0, most = 0;
+            for (const auto& e2 : plan) for (int ti : e2.tracks) if (list[(size_t) ti].offset != 0) { ++moved; most = std::max (most, std::abs (list[(size_t) ti].offset)); }
+            if (moved > 0)
+            {
+                char b[160];
+                std::snprintf (b, sizeof b, "Timing:       %d track(s) moved up to %.1f ms to line up with the master (plugin latency in FL Studio)\n", moved, 1000.0 * most / rate);
+                o << b;
+            }
+        }
         if (wantHeadroom)
         {
             o << "Headroom:     " << (wantNormal ? "folder \"" + headroomName + "\": " : "") << "every stem " << fmtDb (r.headroomGainDb)
